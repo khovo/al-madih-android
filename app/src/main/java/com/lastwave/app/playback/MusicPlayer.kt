@@ -1277,6 +1277,7 @@ class MusicPlayer @Inject constructor(
                 if (live.repeatMode == Player.REPEAT_MODE_ONE || _state.value.repeatMode == Player.REPEAT_MODE_ONE) {
                     onMain {
                         runCatching {
+                            reclaimUsbBeforePlay()
                             live.seekTo(live.currentMediaItemIndex, 0L)
                             live.prepare()
                             live.play()
@@ -1552,6 +1553,7 @@ class MusicPlayer @Inject constructor(
             ) {
                 errorRetryCount = 1
                 android.util.Log.i("MusicPlayer", "Transient network glitch for '${currentTrack?.title}', retrying same stream at ${currentPos}ms")
+                reclaimUsbBeforePlay()
                 player.prepare()
                 player.seekTo(failedIndex, currentPos)
                 player.play()
@@ -1644,6 +1646,7 @@ class MusicPlayer @Inject constructor(
                             if (failedIndex in 0 until player.mediaItemCount) {
                                 registerPreparedStream(stream)
                                 publishResolvedQuality(stream, expectedMediaId = failedMediaId)
+                                reclaimUsbBeforePlay()
                                 applyDacRoutingFor(dacRateFor(stream))
                                 logStreamEvent("player-retry", stream, retry = retry)
                                 cacheCurrentTrackStream(stream)
@@ -3297,6 +3300,7 @@ class MusicPlayer @Inject constructor(
                     }
                     PlaybackStartupLog.prepareStart()
                     resetRenderWatchdog()
+                    if (playWhenReady) reclaimUsbBeforePlay()
                     player.prepare()
                     if (playWhenReady) player.play() else player.pause()
                     flushDeferredNextAdds()
@@ -3359,6 +3363,7 @@ class MusicPlayer @Inject constructor(
                             player.setMediaItems(mediaItems, effectiveIndex, startPositionMs.coerceAtLeast(0L))
                             applyQueueShuffle(isShuffle, effectiveIndex, mediaItems.size)
                             player.repeatMode = _state.value.repeatMode
+                            if (playWhenReady) reclaimUsbBeforePlay()
                             player.prepare()
                             if (playWhenReady) player.play() else player.pause()
                             flushDeferredNextAdds()
@@ -3528,6 +3533,7 @@ class MusicPlayer @Inject constructor(
         enrichUpcomingQueue(currentIndex.coerceAtLeast(0))
         if (anchor == currentIndex) preloadNextTrack(index, player.getMediaItemAt(index).toPlayableTrack())
         if (wasEmpty || wasEnded) {
+            reclaimUsbBeforePlay()
             player.seekToDefaultPosition(index)
             player.prepare()
             player.play()
@@ -3556,6 +3562,7 @@ class MusicPlayer @Inject constructor(
                 preloadNextTrack(nextIndex, player.getMediaItemAt(nextIndex).toPlayableTrack())
             }
             if (wasEmpty || (wasEnded && currentIndex >= previousCount - 1)) {
+                reclaimUsbBeforePlay()
                 player.seekToDefaultPosition(previousCount)
                 player.prepare()
                 player.play()
@@ -3587,6 +3594,7 @@ class MusicPlayer @Inject constructor(
             val currentIndex = player.currentMediaItemIndex
             enrichUpcomingQueue(currentIndex.coerceAtLeast(0))
             if (wasEmpty || (wasEnded && currentIndex >= previousCount - 1)) {
+                reclaimUsbBeforePlay()
                 player.seekToDefaultPosition(previousCount)
                 player.prepare()
                 player.play()
@@ -3762,6 +3770,7 @@ class MusicPlayer @Inject constructor(
             seekTo(0)
             player.prepare()
         }
+        reclaimUsbBeforePlay()
         outgoingPlayer?.play()
         player.play()
         runCatching { autoMixCoordinator.get().setTransportPaused(!player.playWhenReady) }
@@ -4271,6 +4280,7 @@ class MusicPlayer @Inject constructor(
         val snapshot = _state.value
         // If user taps the song currently playing, restart it from 0:00 immediately
         if (index in snapshot.queue.indices && index == snapshot.currentIndex) {
+            reclaimUsbBeforePlay()
             seekTo(0)
             player.play()
             return@onMain
@@ -5938,6 +5948,7 @@ class MusicPlayer @Inject constructor(
         // REPEAT_ONE loops the same track: always replay the current item, never advance
         if (player.repeatMode == Player.REPEAT_MODE_ONE || _state.value.repeatMode == Player.REPEAT_MODE_ONE) {
             runCatching {
+                reclaimUsbBeforePlay()
                 player.seekTo(currentIndex, 0L)
                 player.prepare()
                 player.play()
@@ -5990,6 +6001,7 @@ class MusicPlayer @Inject constructor(
             val isRepeatOne = player.repeatMode == Player.REPEAT_MODE_ONE || _state.value.repeatMode == Player.REPEAT_MODE_ONE
             if (isRepeatOne) {
                 runCatching {
+                    reclaimUsbBeforePlay()
                     player.seekTo(currentIndex, 0L)
                     player.prepare()
                     player.play()
@@ -6423,6 +6435,7 @@ class MusicPlayer @Inject constructor(
                         val updated = track.copy(playbackUrl = null, playbackMimeType = null)
                         registerPreparedStream(stream)
                         publishResolvedQuality(stream, expectedMediaId = failedMediaId)
+                        reclaimUsbBeforePlay()
                         applyDacRoutingFor(dacRateFor(stream))
                         cacheCurrentTrackStream(stream)
                         logStreamEvent("playback-recovery", stream, retry = attempt)
@@ -8782,6 +8795,7 @@ class MusicPlayer @Inject constructor(
                     player.seekTo(currentIndex, swapTargetMs)
                     player.prepare()
                     if (playWhenReady) {
+                        reclaimUsbBeforePlay()
                         player.play()
                     }
                     applicationScope.launch(Dispatchers.Main.immediate) {
