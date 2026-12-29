@@ -291,10 +291,10 @@ private fun HeroCard(state: ListeningStatsUiState, onSelectSource: (HomeStatsSou
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     when (state.selectedRange) {
-                        StatsTimeRange.TODAY -> "TODAY"
-                        StatsTimeRange.WEEK -> "THIS WEEK"
-                        StatsTimeRange.MONTH_TO_DATE -> "THIS MONTH"
-                        StatsTimeRange.YEAR_TO_DATE -> "THIS YEAR"
+                        StatsTimeRange.TODAY -> "ዛሬ"
+                        StatsTimeRange.WEEK -> "በዚህ ሳምንት"
+                        StatsTimeRange.MONTH_TO_DATE -> "በዚህ ወር"
+                        StatsTimeRange.YEAR_TO_DATE -> "በዚህ ዓመት"
                     },
                     style = Xp.overline,
                     color = onColor.copy(alpha = 0.75f),

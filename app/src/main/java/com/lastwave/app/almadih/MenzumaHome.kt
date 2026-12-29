@@ -253,10 +253,10 @@ private fun Feed(viewModel: MenzumaViewModel, books: BooksViewModel, onFavorites
         tracks.filter { it.durationSeconds >= 15 * 60 }.shuffled(Random(today.toEpochDay() + 1)).take(20)
     }
     val tiles = listOf(
-        FeedQuickTile(title = "ተወዳጅ", isLiked = true),
-        FeedQuickTile(title = "ቅልቅል", collection = "radio"),
-        FeedQuickTile(title = "አዲስ", collection = "new_releases"),
-        FeedQuickTile(title = "መጽሐፍት", collection = "books"),
+        FeedQuickTile(title = "ተወዳጅ", subtitle = "የወደዱት", isLiked = true),
+        FeedQuickTile(title = "ቅልቅል", subtitle = "በዘፈቀደ", collection = "radio"),
+        FeedQuickTile(title = "አዲስ", subtitle = "የቅርብ", collection = "new_releases"),
+        FeedQuickTile(title = "መጽሐፍት", subtitle = "PDF", collection = "books"),
     )
     LazyColumn(
         contentPadding = bottomPadding(),

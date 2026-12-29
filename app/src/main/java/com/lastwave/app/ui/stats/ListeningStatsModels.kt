@@ -3,10 +3,10 @@ package com.lastwave.app.ui.stats
 import androidx.compose.runtime.Immutable
 
 enum class StatsTimeRange(val label: String) {
-    TODAY("Today"),
-    WEEK("Week"),
-    MONTH_TO_DATE("Month"),
-    YEAR_TO_DATE("Year"),
+    TODAY("ዛሬ"),
+    WEEK("ሳምንት"),
+    MONTH_TO_DATE("ወር"),
+    YEAR_TO_DATE("ዓመት"),
 }
 
 enum class TimelineMetric(val label: String) {

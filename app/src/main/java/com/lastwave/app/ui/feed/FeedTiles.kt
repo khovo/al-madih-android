@@ -735,7 +735,7 @@ internal fun QuickTileCard(
                     overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                val finalSubtitle = if (isNewReleasesTile) "Fresh drops" else tile.subtitle ?: if (tile.actionVideoId != null) "Track" else "Playlist"
+                val finalSubtitle = if (isNewReleasesTile) tile.subtitle.orEmpty() else tile.subtitle ?: if (tile.actionVideoId != null) "Track" else "Playlist"
                 if (finalSubtitle.isNotEmpty()) {
                     Text(
                         text = finalSubtitle,
