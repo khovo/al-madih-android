@@ -415,8 +415,8 @@ internal fun MusicPlaybackService.buildNotification(state: MusicPlayerState, art
             val playPauseLabel = if (state.isPlaying) "Pause" else "Play"
             return builder
                 .setSmallIcon(R.drawable.ic_launcher_logo)
-                .setContentTitle(state.current?.title ?: "LastWave")
-                .setContentText(state.current?.artist ?: "Music player")
+                .setContentTitle(state.current?.title ?: "አል-ማዲህ")
+                .setContentText(state.current?.artist ?: "አል-ማዲህ")
                 .setSubText(state.current?.album)
                 .setContentIntent(openAppPendingIntent())
                 .setOnlyAlertOnce(true)
@@ -482,8 +482,8 @@ internal fun MusicPlaybackService.buildNotification(state: MusicPlayerState, art
 
         return builder
             .setSmallIcon(R.drawable.ic_launcher_logo)
-            .setContentTitle(state.current?.title ?: "LastWave")
-            .setContentText(state.current?.artist ?: "Music player")
+            .setContentTitle(state.current?.title ?: "አል-ማዲህ")
+            .setContentText(state.current?.artist ?: "አል-ማዲህ")
             .setSubText(state.current?.album)
             .setContentIntent(openAppPendingIntent())
             .setOnlyAlertOnce(true)
@@ -527,8 +527,8 @@ internal fun MusicPlaybackService.notificationRemoteViews(
         val notificationArt = scaledBitmap(art, if (expanded) 288 else 192)
         if (notificationArt != null) setImageViewBitmap(R.id.notification_artwork, notificationArt)
         else setImageViewResource(R.id.notification_artwork, R.mipmap.ic_launcher)
-        setTextViewText(R.id.notification_title, state.current?.title ?: "LastWave")
-        setTextViewText(R.id.notification_artist, state.current?.artist ?: "Music player")
+        setTextViewText(R.id.notification_title, state.current?.title ?: "አል-ማዲህ")
+        setTextViewText(R.id.notification_artist, state.current?.artist ?: "አል-ማዲህ")
         setTextColor(R.id.notification_title, palette.onSurface)
         setTextColor(R.id.notification_artist, palette.onSurfaceVariant)
         setImageViewResource(
@@ -686,7 +686,7 @@ internal fun MusicPlaybackService.createNotificationChannel() {
                 // LOW importance. Importance is immutable once created, so v3
                 // (DEFAULT without sound/vibration) replaces earlier channels outright.
                 nm.createNotificationChannel(
-                    NotificationChannel(CHANNEL_ID, "Music playback", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    NotificationChannel(CHANNEL_ID, "አል-ማዲህ", NotificationManager.IMPORTANCE_DEFAULT).apply {
                         description = "Native LastWave playback controls"
                         setShowBadge(false)
                         setSound(null, null)

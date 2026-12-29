@@ -78,6 +78,30 @@ if first_row():
     note("media session: " + ", ".join(sorted(set(re.findall(r"state=PlaybackState \{state=(\w+\(?\d?\)?)", state)))))
     size = re.search(r"(\d+)x(\d+)", adb("shell", "wm", "size").decode())
     width, height = int(size.group(1)), int(size.group(2))
+    def notification_shown(step):
+        dump = adb("shell", "dumpsys", "notification", "--noredact").decode("utf-8", "replace")
+        note(f"{step}: notification {'shown' if f'pkg={PACKAGE}' in dump else 'MISSING'}")
+
+    def media_state(step):
+        dump = adb("shell", "dumpsys", "media_session").decode("utf-8", "replace")
+        at = dump.find(f"package={PACKAGE}")
+        found = re.search(r"state=PlaybackState \{state=(\w+\(?\d*\)?)", dump[at:]) if at >= 0 else None
+        note(f"{step}: playback {found.group(1) if found else 'none'}")
+
+    # A phone call that lasts half a minute: the audio must pause and stay paused.
+    notification_shown("before the call")
+    media_state("before the call")
+    adb("emu", "gsm", "call", "0911000000")
+    time.sleep(10)
+    media_state("ringing")
+    adb("emu", "gsm", "accept", "0911000000")
+    time.sleep(25)
+    adb("emu", "gsm", "cancel", "0911000000")
+    time.sleep(10)
+    media_state("after the call")
+    notification_shown("after the call")
+    adb("shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1")
+    time.sleep(5)
     # The mini player sits at the bottom; tapping it opens the full player.
     adb("shell", "input", "tap", str(width // 3), str(int(height * 0.80)))
     time.sleep(5)

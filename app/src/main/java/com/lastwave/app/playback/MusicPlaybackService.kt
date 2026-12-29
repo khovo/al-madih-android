@@ -822,8 +822,8 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
             } else {
                 @Suppress("DEPRECATION") Notification.Builder(this)
             }.setSmallIcon(R.drawable.ic_launcher_logo)
-             .setContentTitle(musicPlayer.state.value.current?.title ?: "LastWave")
-             .setContentText(musicPlayer.state.value.current?.artist ?: "Music player")
+             .setContentTitle(musicPlayer.state.value.current?.title ?: "አል-ማዲህ")
+             .setContentText(musicPlayer.state.value.current?.artist ?: "አል-ማዲህ")
              .setOnlyAlertOnce(true)
              .build()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

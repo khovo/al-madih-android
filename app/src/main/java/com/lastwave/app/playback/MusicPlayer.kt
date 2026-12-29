@@ -723,6 +723,8 @@ class MusicPlayer @Inject constructor(
     }
     /** True while a focus pause waits for GAIN to restore playback. */
     @Volatile private var focusPauseAwaitingRecovery = false
+    /** When the current interruption began, for [restoreAfterAudioFocus]. */
+    private var focusLostAtMs = 0L
     /** Guard so pause() inside pauseForAudioFocus doesn't drop the restore flag. */
     @Volatile private var pausingForAudioFocus = false
     internal var pauseFade: PlaybackPauseFade? = null
@@ -3912,7 +3914,9 @@ class MusicPlayer @Inject constructor(
                 pauseForAudioFocus(autoRestore = false)
                 abandonMediaAudioFocus()
             }
-            AudioFocusAction.PauseTransiently -> pauseForAudioFocus(autoRestore = true)
+            // Al-Madih: after a phone or internet call the listener presses play; nothing starts by itself.
+            AudioFocusAction.PauseTransiently ->
+                pauseForAudioFocus(autoRestore = (audioManager?.mode ?: AudioManager.MODE_NORMAL) == AudioManager.MODE_NORMAL)
             AudioFocusAction.Duck -> {
                 applyFocusGain(0.2f)
                 // DoP carries DSD marker bytes; PCM scaling would corrupt its payload.
@@ -3937,12 +3941,17 @@ class MusicPlayer @Inject constructor(
         // A manual pause already fading out must not resume after an interruption.
         focusPauseAwaitingRecovery = autoRestore && pauseFade == null &&
             (playing || focusPauseAwaitingRecovery)
-        if (playing) pauseTransport(animate = false, focusInitiated = true)
+        if (playing) {
+            focusLostAtMs = android.os.SystemClock.elapsedRealtime()
+            pauseTransport(animate = false, focusInitiated = true)
+        }
     }
 
     private fun restoreAfterAudioFocus() {
         if (!focusPauseAwaitingRecovery) return
         focusPauseAwaitingRecovery = false
+        // Al-Madih: only a brief interruption continues by itself; some calls are reported late.
+        if (android.os.SystemClock.elapsedRealtime() - focusLostAtMs > MAX_SELF_RESUME_MS) return
         // The user paused by hand during the interruption: respect it.
         if (_state.value.isPlaying) return
         if (playerDelegate.isInitialized() && player.playWhenReady) return
@@ -10128,6 +10137,7 @@ class MusicPlayer @Inject constructor(
         const val TRANSITION_TICK_LEAD_MS = 3_000L
         /** In-app volume is saved this long after the slider stops moving. */
         const val APP_VOLUME_PERSIST_DEBOUNCE_MS = 400L
+        const val MAX_SELF_RESUME_MS = 20_000L
         /** Podcast resume-position checkpoint cadence. */
         const val PODCAST_PROGRESS_INTERVAL_MS = 10_000L
         /** Played ratio at (or past) which an episode counts as finished. */

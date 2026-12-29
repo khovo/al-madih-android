@@ -24,7 +24,7 @@ enum class Artist(private val am: String, private val en: String, pattern: Strin
     AMIR("አሚር ሁሴን", "Amir Hussen", "[አዐ]ሚር\\s*(ሁሴን|ሁሤን)|amir\\s*huss"),
     SELEHADIN("ሰለሀዲን ሁሴን", "Selehadin Hussen", "[ሰሠሶ][ለላ][ሀሁሃሐ]?ዲን|se?l[ae]h\\W?[ae]?d+[iy]n|salah\\W?ud"),
     TOFIK("ቶፊቅ ዩሱፍ", "Tofik Yusuf", "ቶፊቅ|ተውፊቅ|tow?fi[kq]|tew?fi[kq]"),
-    FUAD_MELKA("ፉአድ መልካ", "Fuad Melka", "መልካ|melka"),
+    FUAD_MELKA("ፉአድ መልካ", "Fuad Melka", "መልካ(?!ም)|melka(?!m)"),
     HUSNI("ሁስኒ ሱልጣን", "Husni Sultan", "[ሁሑ][ሰስ]ኒ|husn[iy]"),
     AWEL("መሀመድ አወል", "Mohammed Awel", "አወል|awol|awel|awole"),
     SUALIH("ሷሊህ ሙሐመድ", "Sualih Muhammed", "[ሷሶ]ሊ[ህሕ]|sualih|salih\\b"),
