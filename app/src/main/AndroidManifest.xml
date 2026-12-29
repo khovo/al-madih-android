@@ -52,6 +52,9 @@
         android:name="android.hardware.usb.host"
         android:required="false" />
 
+    <!-- Al-Madih never takes pictures (a library asks for this). -->
+    <uses-permission android:name="android.permission.CAMERA" tools:node="remove" />
+
     <application
         android:name=".LastWaveApplication"
         android:allowBackup="true"

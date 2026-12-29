@@ -124,7 +124,7 @@ internal fun PlayerLikeButton(
             }
             .semantics {
                 selected = liked
-                contentDescription = if (liked) "Unlike song" else "Like song"
+                contentDescription = if (liked) "ከተወዳጅ አውጣ" else "ወደ ተወዳጅ ጨምር"
             }
             .graphicsLayer {
                 scaleX = pressScale

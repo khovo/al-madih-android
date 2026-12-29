@@ -82,6 +82,7 @@ if first_row():
     time.sleep(5)
     shot("3-player")
     alive("full player")
+    tap("ወደ ተወዳጅ ጨምር")
     adb("shell", "input", "keyevent", "BACK")
     time.sleep(3)
 tap("ተወዳጅ")
