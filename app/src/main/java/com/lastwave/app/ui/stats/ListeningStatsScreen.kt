@@ -87,7 +87,7 @@ fun ListeningStatsScreen(
             modifier = Modifier.fillMaxSize().adaptiveContentWidth(maxWidth = 860.dp),
             header = { headerModifier, headerBackdrop ->
                 ExpressiveHeader(
-                    title = stringResource(R.string.nav_stats),
+                    title = stringResource(R.string.stats_title_almadih),
                     onBack = onBack,
                     backdrop = headerBackdrop,
                     modifier = headerModifier,

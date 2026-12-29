@@ -286,4 +286,13 @@
     <string name="stats_more">"ብዙ"</string>
     <string name="stats_streak">"ተከታታይ"</string>
     <string name="stats_active_days_title">"ያዳመጡባቸው ቀናት"</string>
+    <string name="dl_empty_title">"የወረደ ድምፅ የለም"</string>
+    <string name="dl_empty_hint">"የድምፁን ምናሌ ከፍተው “አውርድ” ይንኩ፤ ከዚያ ያለ internet ይሰማሉ።"</string>
+    <string name="pd_tracks_label">"ድምፆች"</string>
+    <string name="alb_tracks">"ድምፆች"</string>
+    <string name="search_tab_tracks">"ድምፆች"</string>
+    <string name="set_cat_audio_sub">"የድምፅ ጥራት፣ ማጫወቻ፣ የድምፅ መጠን"</string>
+    <string name="set_cat_data_sub">"ምትኬ፣ cache ማጽዳት፣ መረጃ ማጥፋት"</string>
+    <string name="common_listening_stats">"የማዳመጥ ስታቲስቲክስ"</string>
+    <string name="stats_title_almadih">"ስታቲስቲክስ"</string>
 </resources>

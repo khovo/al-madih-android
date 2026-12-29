@@ -156,13 +156,18 @@ tap("ስለ app ው", wait=5)
 tap("የ app ቋንቋ", wait=5)
 shot("14-languages")
 if tap("English", wait=4):
-    for label in ["Apply", "OK", "Done", "Save", "Confirm"]:
+    for label in ["እሺ", "Apply", "OK", "Done", "Save", "Confirm"]:
         if f'text="{label}"' in screen():
             tap(label, wait=3)
             break
     time.sleep(8)
     shot("15-english")
     alive("english")
+    adb("shell", "input", "keyevent", "BACK")
+    time.sleep(2)
+    adb("shell", "input", "keyevent", "BACK")
+    time.sleep(3)
+    shot("16-english-home")
 
 log = adb("logcat", "-d").decode("utf-8", "replace")
 crashes = [line for line in log.splitlines() if "AndroidRuntime" in line or "FATAL EXCEPTION" in line]
