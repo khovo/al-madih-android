@@ -16,6 +16,7 @@ import java.util.Locale
  */
 enum class AppLanguage(val tag: String) {
     SYSTEM("system"),
+    AMHARIC("am"),
     ENGLISH("en"),
     TURKISH("tr"),
     CHINESE_SIMPLIFIED("zh-CN"),
@@ -42,7 +43,7 @@ enum class AppLanguage(val tag: String) {
         const val SYNC_KEY = "app_language_tag"
 
         /** All user-selectable options in selector order. */
-        val SELECTABLE: List<AppLanguage> = entries.toList()
+        val SELECTABLE: List<AppLanguage> = listOf(AMHARIC, ENGLISH)
 
         /**
          * Normalizes any stored/system tag to a supported [AppLanguage].
@@ -54,23 +55,9 @@ enum class AppLanguage(val tag: String) {
          * - unsupported (e.g. Traditional Chinese, Hebrew) -> SYSTEM rather
          *   than showing the wrong script to the reader
          */
-        fun fromTag(raw: String?): AppLanguage {
-            if (raw.isNullOrBlank()) return SYSTEM
-            val cleaned = raw.trim().replace('_', '-')
-            entries.firstOrNull { it.tag.equals(cleaned, ignoreCase = true) }
-                ?.let { return it }
-            when (cleaned.lowercase()) {
-                "zh-hans", "zh-cn", "zh-sg" -> return CHINESE_SIMPLIFIED
-                "in" -> return INDONESIAN
-                "zh-hant", "zh-tw", "zh-hk", "zh-mo" -> return SYSTEM
-                "iw", "he", "ji", "yi" -> return SYSTEM
-            }
-            val base = cleaned.substringBefore('-').lowercase()
-            entries.firstOrNull { it.tag.lowercase() == base }
-                ?.let { return it }
-            if (base == "pt") return PORTUGUESE_BRAZIL
-            return SYSTEM
-        }
+        // Al-Madih: Amharic unless English was chosen.
+        fun fromTag(raw: String?): AppLanguage =
+            if (raw?.trim()?.lowercase()?.startsWith("en") == true) ENGLISH else AMHARIC
     }
 }
 
@@ -80,6 +67,7 @@ enum class AppLanguage(val tag: String) {
  */
 fun AppLanguage.nativeDisplayName(): String = when (this) {
     AppLanguage.SYSTEM -> "System default"
+    AppLanguage.AMHARIC -> "አማርኛ"
     AppLanguage.ENGLISH -> "English"
     AppLanguage.TURKISH -> "Türkçe"
     AppLanguage.CHINESE_SIMPLIFIED -> "简体中文"
@@ -101,6 +89,7 @@ fun AppLanguage.nativeDisplayName(): String = when (this) {
 /** Short subtitle shown under the selected language row. */
 fun AppLanguage.selectorSubtitle(): String = when (this) {
     AppLanguage.SYSTEM -> "Follow device language"
+    AppLanguage.AMHARIC -> "አማርኛ"
     AppLanguage.ENGLISH -> "English"
     AppLanguage.TURKISH -> "Türkçe"
     AppLanguage.CHINESE_SIMPLIFIED -> "简体中文"

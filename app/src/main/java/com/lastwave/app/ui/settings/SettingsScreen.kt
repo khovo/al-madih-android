@@ -2578,8 +2578,10 @@ fun SettingsScreen(
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 title = "አል-ማዲህ " + appVersionName(context),
-                                subtitle = "A modified version of LastWave-Native. GNU GPL v3, without any warranty; " +
-                                    "the source code is given to anyone who receives the app.",
+                                subtitle = "GNU GPL v3 — " + com.lastwave.app.almadih.tr(
+                                    "ያለ ዋስትና። ምንጭ ኮዱ app ውን ለተቀበለ ሁሉ ይሰጣል።",
+                                    "without any warranty; the source code is given to anyone who receives the app.",
+                                ),
                                 onClick = {},
                                 position = position,
                             )
@@ -2741,6 +2743,7 @@ fun SettingsScreen(
                     languages.forEachIndexed { index, language ->
                         val isSelected = language == selectedLanguage
                         val flag = when (language) {
+                            AppLanguage.AMHARIC -> "🇪🇹"
                             AppLanguage.ENGLISH -> "🇺🇸"
                             AppLanguage.TURKISH -> "🇹🇷"
                             AppLanguage.CHINESE_SIMPLIFIED -> "🇨🇳"

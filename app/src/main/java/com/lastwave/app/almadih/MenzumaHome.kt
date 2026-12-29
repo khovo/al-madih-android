@@ -13,10 +13,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -128,12 +132,12 @@ fun MenzumaHome(viewModel: MenzumaViewModel = hiltViewModel(), books: BooksViewM
     LaunchedEffect(opened) {
         when (val result = opened) {
             is BookResult.Telegram -> {
-                Toast.makeText(context, "መጽሐፉ ትልቅ ስለሆነ በ Telegram ይከፈታል።", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, tr("PDF ው ትልቅ ስለሆነ በ Telegram ይከፈታል።", "This book is large, so it opens in Telegram."), Toast.LENGTH_LONG).show()
                 openLink(context, result.link)
                 books.closed()
             }
             BookResult.Failed -> {
-                Toast.makeText(context, "መጽሐፉን ማውረድ አልተቻለም።", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, tr("PDF ውን ማውረድ አልተቻለም።", "Could not download the book."), Toast.LENGTH_SHORT).show()
                 books.closed()
             }
             else -> Unit
@@ -179,7 +183,7 @@ fun MenzumaHome(viewModel: MenzumaViewModel = hiltViewModel(), books: BooksViewM
         val refresh = { viewModel.refresh(); books.refresh() }
         when {
             searching -> Column {
-                ExpressiveHeader(title = "ፈልግ", onBack = { searching = false })
+                ExpressiveHeader(title = tr("ፈልግ", "Search"), onBack = { searching = false })
                 Search(viewModel)
             }
             // LastWave's own statistics screen; it counts what was played on this phone.
@@ -187,33 +191,36 @@ fun MenzumaHome(viewModel: MenzumaViewModel = hiltViewModel(), books: BooksViewM
                 LocalMiniPlayerScrollClearance provides
                     LocalMiniPlayerScrollClearance.current + FloatingNavDefaults.contentBottomPadding(),
             ) {
-                ListeningStatsScreen(onBack = { tab = MainTab.FEED })
+                Profile(viewModel, onSettings = { page = "settings" }, onAccount = { account = true }) {
+                    ListeningStatsScreen(onBack = { tab = MainTab.FEED })
+                }
             }
             tab == MainTab.PLAYLISTS -> Column {
-                ExpressiveHeader(title = "ቤተ-መጽሐፍት", actions = {
-                    HeaderActionIcon(Icons.Rounded.Refresh, "አድስ", onClick = refresh)
+                ExpressiveHeader(title = tr("ቤተ-መጽሐፍት", "Library"), actions = {
+                    HeaderActionIcon(Icons.Rounded.Refresh, tr("አድስ", "Refresh"), onClick = refresh)
                 })
                 PrimaryTabRow(selectedTabIndex = section) {
-                    listOf("ተወዳጅ", "መጽሐፍት", "ማውረዶች").forEachIndexed { index, title ->
+                    listOf(tr("ተወዳጅ", "Favorites"), tr("ማዲሆች", "Artists"), tr("ማውረዶች", "Downloads"), tr("ግጥም PDF", "Poetry PDF")).forEachIndexed { index, title ->
                         Tab(selected = section == index, onClick = { section = index }, text = { Text(title) })
                     }
                 }
                 when (section) {
                     0 -> LibraryTab(viewModel)
-                    1 -> BooksTab(books)
-                    else -> DownloadsScreen()
+                    1 -> ArtistsTab(viewModel)
+                    2 -> DownloadsScreen()
+                    else -> BooksTab(books)
                 }
             }
             else -> Column {
                 ExpressiveHeader(title = APP_NAME, actions = {
-                    HeaderActionIcon(Icons.Rounded.Search, "ፈልግ", onClick = { searching = true })
-                    HeaderActionIcon(Icons.Rounded.AccountCircle, "ምናሌ", onClick = { actions = true })
+                    HeaderActionIcon(Icons.Rounded.Search, tr("ፈልግ", "Search"), onClick = { searching = true })
+                    HeaderActionIcon(Icons.Rounded.AccountCircle, tr("ምናሌ", "Menu"), onClick = { actions = true })
                 })
                 Feed(
                     viewModel = viewModel,
                     books = books,
                     onFavorites = { section = 0; tab = MainTab.PLAYLISTS },
-                    onBooks = { section = 1; tab = MainTab.PLAYLISTS },
+                    onBooks = { section = 3; tab = MainTab.PLAYLISTS },
                 )
             }
         }
@@ -237,7 +244,7 @@ fun MenzumaHome(viewModel: MenzumaViewModel = hiltViewModel(), books: BooksViewM
             onDismiss = { actions = false },
             onAccount = { account = true },
             onRefresh = { viewModel.refresh(); books.refresh() },
-            onStats = { tab = MainTab.STATS },
+            onProfile = { tab = MainTab.STATS },
             onSettings = { page = "settings" },
         )
     }
@@ -246,10 +253,10 @@ fun MenzumaHome(viewModel: MenzumaViewModel = hiltViewModel(), books: BooksViewM
     update?.let { link ->
         AlertDialog(
             onDismissRequest = viewModel::dismissUpdate,
-            title = { Text("አዲስ ስሪት አለ") },
-            text = { Text("አዲሱን አል-ማዲህ ያውርዱ።") },
-            confirmButton = { TextButton(onClick = { openLink(context, link); viewModel.dismissUpdate() }) { Text("አውርድ") } },
-            dismissButton = { TextButton(onClick = viewModel::dismissUpdate) { Text("በኋላ") } },
+            title = { Text(tr("አዲስ ስሪት አለ", "A new version is available")) },
+            text = { Text(tr("አዲሱን አል-ማዲህ ያውርዱ።", "Download the new Al-Madih.")) },
+            confirmButton = { TextButton(onClick = { openLink(context, link); viewModel.dismissUpdate() }) { Text(tr("አውርድ", "Download")) } },
+            dismissButton = { TextButton(onClick = viewModel::dismissUpdate) { Text(tr("በኋላ", "Later")) } },
         )
     }
 }
@@ -286,16 +293,16 @@ private fun Feed(viewModel: MenzumaViewModel, books: BooksViewModel, onFavorites
     val bookState by books.state.collectAsStateWithLifecycle()
     val tracks = state.catalog.tracks
     if (tracks.isEmpty()) {
-        Waiting(state.loading, state.failed, "ዝርዝሩ እየተዘጋጀ ነው። ትንሽ ቆይተው ያድሱ።")
+        Waiting(state.loading, state.failed, tr("ዝርዝሩ እየተዘጋጀ ነው። ትንሽ ቆይተው ያድሱ።", "The list is being prepared. Refresh in a moment."))
         return
     }
     val today = LocalDate.now()
     val hour = LocalTime.now().hour
     val greeting = when (hour) {
-        in 5..11 -> "እንደምን አደሩ"
-        in 12..16 -> "እንደምን ዋሉ"
-        in 17..21 -> "እንደምን አመሹ"
-        else -> "እንደምን አመሹ"
+        in 5..11 -> tr("እንደምን አደሩ", "Good morning")
+        in 12..16 -> tr("እንደምን ዋሉ", "Good afternoon")
+        in 17..21 -> tr("እንደምን አመሹ", "Good evening")
+        else -> tr("እንደምን አመሹ", "Good evening")
     }
     // The same picks all day, different ones tomorrow.
     val daily = remember(tracks, today) { tracks.shuffled(Random(today.toEpochDay())).take(20) }
@@ -304,10 +311,10 @@ private fun Feed(viewModel: MenzumaViewModel, books: BooksViewModel, onFavorites
         tracks.filter { it.durationSeconds >= 15 * 60 }.shuffled(Random(today.toEpochDay() + 1)).take(20)
     }
     val tiles = listOf(
-        FeedQuickTile(title = "ተወዳጅ", subtitle = "የወደዱት", isLiked = true),
-        FeedQuickTile(title = "ቅልቅል", subtitle = "በዘፈቀደ", collection = "radio"),
-        FeedQuickTile(title = "አዲስ", subtitle = "የቅርብ", collection = "new_releases"),
-        FeedQuickTile(title = "መጽሐፍት", subtitle = "PDF", collection = "books"),
+        FeedQuickTile(title = tr("ተወዳጅ", "Favorites"), subtitle = tr("የወደዱት", "You liked"), isLiked = true),
+        FeedQuickTile(title = tr("ቅልቅል", "Shuffle"), subtitle = tr("በዘፈቀደ", "Random"), collection = "radio"),
+        FeedQuickTile(title = tr("አዲስ", "New"), subtitle = tr("የቅርብ", "Recent"), collection = "new_releases"),
+        FeedQuickTile(title = tr("ግጥም PDF", "Poetry PDF"), subtitle = "PDF", collection = "books"),
     )
     LazyColumn(
         contentPadding = bottomPadding(),
@@ -324,12 +331,12 @@ private fun Feed(viewModel: MenzumaViewModel, books: BooksViewModel, onFavorites
                 }
             }
         }
-        shelf("የዛሬ ምርጫ", daily, viewModel)
-        shelf("አዲስ የተጨመሩ", newest, viewModel)
-        if (library.favorites.isNotEmpty()) shelf("የእርስዎ ተወዳጆች", library.favorites.take(20), viewModel)
-        if (long.isNotEmpty()) shelf("ረዘም ያሉ", long, viewModel)
+        shelf(tr("የዛሬ ምርጫ", "Today's picks"), daily, viewModel)
+        shelf(tr("አዲስ የተጨመሩ", "Recently added"), newest, viewModel)
+        if (library.favorites.isNotEmpty()) shelf(tr("የእርስዎ ተወዳጆች", "Your favorites"), library.favorites.take(20), viewModel)
+        if (long.isNotEmpty()) shelf(tr("ረዘም ያሉ", "Longer ones"), long, viewModel)
         if (bookState.books.isNotEmpty()) {
-            item { FeedSectionHeader(title = "መጽሐፍት", onActionClick = onBooks) }
+            item { FeedSectionHeader(title = tr("ግጥም PDF", "Poetry PDF"), onActionClick = onBooks) }
             item {
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(bookState.books, key = { it.id }) { book ->
@@ -370,7 +377,7 @@ private fun LazyListScope.shelf(title: String, tracks: List<MenzumaTrack>, viewM
 /** LastWave's account sheet, with the actions this app has. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun QuickActions(onDismiss: () -> Unit, onAccount: () -> Unit, onRefresh: () -> Unit, onStats: () -> Unit, onSettings: () -> Unit) {
+private fun QuickActions(onDismiss: () -> Unit, onAccount: () -> Unit, onRefresh: () -> Unit, onProfile: () -> Unit, onSettings: () -> Unit) {
     val context = LocalContext.current
     val player = LocalMusicPlayer.current
     var castAvailable by remember(player) { mutableStateOf(player.isCastInitialized) }
@@ -378,15 +385,15 @@ private fun QuickActions(onDismiss: () -> Unit, onAccount: () -> Unit, onRefresh
     var routeButton by remember { mutableStateOf<MediaRouteButton?>(null) }
     ModalBottomSheet(onDismissRequest = onDismiss, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)) {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Action(GroupPosition.TOP, Icons.Rounded.AccountCircle, "መለያ", "በ Telegram ተወዳጆችዎን ያስቀምጡ") {
+            Action(GroupPosition.TOP, Icons.Rounded.AccountCircle, tr("መለያ", "Account"), tr("በ Telegram ተወዳጆችዎን ያስቀምጡ", "Keep your favorites with Telegram")) {
                 onDismiss(); onAccount()
             }
-            Action(GroupPosition.MIDDLE, Icons.Rounded.Settings, "ቅንብሮች", "ገጽታ፣ ድምፅ፣ ማከማቻ") { onDismiss(); onSettings() }
-            Action(GroupPosition.MIDDLE, Icons.Rounded.Leaderboard, "ስታቲስቲክስ", "ያዳመጡት ማጠቃለያ") { onDismiss(); onStats() }
-            Action(GroupPosition.MIDDLE, Icons.Rounded.Refresh, "አድስ", "አዲስ መንዙማና መጽሐፍት ፈልግ") { onDismiss(); onRefresh() }
-            Action(GroupPosition.BOTTOM, Icons.Rounded.Cast, "Cast", "ወደ TV ወይም ድምፅ ማጉያ ላክ") {
+            Action(GroupPosition.MIDDLE, Icons.Rounded.Settings, tr("ቅንብሮች", "Settings"), tr("ገጽታ፣ ድምፅ፣ ማከማቻ", "Appearance, audio, storage")) { onDismiss(); onSettings() }
+            Action(GroupPosition.MIDDLE, Icons.Rounded.Leaderboard, tr("መገለጫ", "Profile"), tr("ያዳመጡት ማጠቃለያ", "What you listened to")) { onDismiss(); onProfile() }
+            Action(GroupPosition.MIDDLE, Icons.Rounded.Refresh, tr("አድስ", "Refresh"), tr("አዲስ መንዙማና ግጥም PDF ፈልግ", "Look for new menzuma and books")) { onDismiss(); onRefresh() }
+            Action(GroupPosition.BOTTOM, Icons.Rounded.Cast, "Cast", tr("ወደ TV ወይም ድምፅ ማጉያ ላክ", "Send to a TV or speaker")) {
                 if (castAvailable) routeButton?.performClick()
-                else Toast.makeText(context, "Cast እዚህ ስልክ ላይ የለም።", Toast.LENGTH_SHORT).show()
+                else Toast.makeText(context, tr("Cast እዚህ ስልክ ላይ የለም።", "Cast is not available on this phone."), Toast.LENGTH_SHORT).show()
             }
             if (castAvailable) {
                 // The system's route chooser is opened through its own button.
@@ -430,7 +437,7 @@ private fun Action(position: GroupPosition, icon: ImageVector, title: String, su
 
 private fun openLink(context: Context, link: String) {
     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-        .onFailure { Toast.makeText(context, "መክፈት አልተቻለም።", Toast.LENGTH_SHORT).show() }
+        .onFailure { Toast.makeText(context, tr("መክፈት አልተቻለም።", "Could not open it."), Toast.LENGTH_SHORT).show() }
 }
 
 @Composable
@@ -440,26 +447,24 @@ private fun AccountDialog(viewModel: MenzumaViewModel, onClose: () -> Unit) {
     val signingIn by viewModel.signingIn.collectAsStateWithLifecycle()
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text(session?.name?.ifBlank { null } ?: "መለያ") },
+        title = { Text(session?.name?.ifBlank { null } ?: tr("መለያ", "Account")) },
         text = {
             Text(
                 when {
-                    session != null -> "ተወዳጆችዎ ይቀመጣሉ።"
-                    signingIn -> "Telegram ላይ Start ይንኩና ወደዚህ ይመለሱ…"
-                    else -> "ተወዳጆችዎ እንዳይጠፉ በ Telegram ይግቡ።"
-                } + "\n\nThis app is a modified version of LastWave-Native by the LastWave authors. " +
-                    "It is free software under the GNU General Public License v3, without any warranty. " +
-                    "The source code is given to anyone who receives the app.",
+                    session != null -> tr("ተወዳጆችዎ ይቀመጣሉ።", "Your favorites are kept.")
+                    signingIn -> tr("Telegram ላይ Start ይንኩና ወደዚህ ይመለሱ…", "Tap Start in Telegram and come back…")
+                    else -> tr("ተወዳጆችዎ እንዳይጠፉ በ Telegram ይግቡ።", "Sign in with Telegram so your favorites are not lost.")
+                },
             )
         },
         confirmButton = {
             if (session != null) {
-                TextButton(onClick = viewModel::signOut) { Text("ውጣ") }
+                TextButton(onClick = viewModel::signOut) { Text(tr("ውጣ", "Sign out")) }
             } else {
-                TextButton(onClick = { viewModel.signIn { openLink(context, it) } }) { Text("በ Telegram ግባ") }
+                TextButton(onClick = { viewModel.signIn { openLink(context, it) } }) { Text(tr("በ Telegram ግባ", "Sign in with Telegram")) }
             }
         },
-        dismissButton = { TextButton(onClick = onClose) { Text("ዝጋ") } },
+        dismissButton = { TextButton(onClick = onClose) { Text(tr("ዝጋ", "Close")) } },
     )
 }
 
@@ -474,16 +479,84 @@ private fun Search(viewModel: MenzumaViewModel) {
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
-            placeholder = { Text("ፈልግ") },
+            placeholder = { Text(tr("ፈልግ", "Search")) },
             leadingIcon = { Icon(Icons.Rounded.Search, null) },
             singleLine = true,
             shape = RoundedCornerShape(28.dp),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         )
         if (catalog.tracks.isEmpty()) {
-            Waiting(state.loading, state.failed, "ዝርዝሩ እየተዘጋጀ ነው። ትንሽ ቆይተው ያድሱ።")
+            Waiting(state.loading, state.failed, tr("ዝርዝሩ እየተዘጋጀ ነው። ትንሽ ቆይተው ያድሱ።", "The list is being prepared. Refresh in a moment."))
         } else {
             TrackList(shown) { viewModel.play(shown, it) }
+        }
+    }
+}
+
+@Composable
+private fun Profile(
+    viewModel: MenzumaViewModel,
+    onSettings: () -> Unit,
+    onAccount: () -> Unit,
+    statistics: @Composable () -> Unit,
+) {
+    val session by viewModel.session.collectAsStateWithLifecycle()
+    Column(Modifier.fillMaxSize()) {
+        ListItem(
+            modifier = Modifier.statusBarsPadding().clickable(onClick = onAccount),
+            leadingContent = { Icon(Icons.Rounded.AccountCircle, null, Modifier.size(48.dp)) },
+            headlineContent = { Text(session?.name?.ifBlank { null } ?: tr("መገለጫ", "Profile")) },
+            supportingContent = {
+                Text(
+                    if (session != null) tr("በ Telegram ገብተዋል", "Signed in with Telegram")
+                    else tr("በ Telegram ለመግባት ይንኩ", "Tap to sign in with Telegram"),
+                )
+            },
+            trailingContent = { IconButton(onClick = onSettings) { Icon(Icons.Rounded.Settings, tr("ቅንብሮች", "Settings")) } },
+            colors = plain(),
+        )
+        Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.statusBars)) { statistics() }
+    }
+}
+
+/** The approved audio, divided by who is named in the title. */
+@Composable
+private fun ArtistsTab(viewModel: MenzumaViewModel) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    var open by rememberSaveable { mutableStateOf<Artist?>(null) }
+    val artists = remember(state.catalog) {
+        Artist.entries.map { artist -> artist to state.catalog.tracks.filter(artist::sings) }
+            .filter { it.second.isNotEmpty() }
+            .sortedByDescending { it.second.size }
+    }
+    val chosen = artists.firstOrNull { it.first == open }
+    BackHandler(enabled = chosen != null) { open = null }
+    if (chosen != null) {
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { open = null }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("ተመለስ", "Back")) }
+                Text(chosen.first.label, style = MaterialTheme.typography.titleMedium)
+            }
+            TrackList(chosen.second) { viewModel.play(chosen.second, it) }
+        }
+    } else {
+        LazyColumn(contentPadding = bottomPadding()) {
+            items(artists, key = { it.first.name }) { (artist, tracks) ->
+                ListItem(
+                    modifier = Modifier.clickable { open = artist },
+                    leadingContent = {
+                        AsyncImage(
+                            model = "https://i.ytimg.com/vi/${tracks.first().videoId}/hqdefault.jpg",
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.size(52.dp).clip(CircleShape),
+                        )
+                    },
+                    headlineContent = { Text(artist.label) },
+                    supportingContent = { Text("${tracks.size} " + tr("ድምፆች", "recordings")) },
+                    colors = plain(),
+                )
+            }
         }
     }
 }
@@ -501,9 +574,9 @@ private fun LibraryTab(viewModel: MenzumaViewModel) {
     if (open != null) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { openId = null }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "ተመለስ") }
+                IconButton(onClick = { openId = null }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("ተመለስ", "Back")) }
                 Text(open.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                IconButton(onClick = { deleting = open }) { Icon(Icons.Rounded.Delete, "playlist ሰርዝ") }
+                IconButton(onClick = { deleting = open }) { Icon(Icons.Rounded.Delete, tr("playlist ሰርዝ", "Delete playlist")) }
             }
             TrackList(open.tracks) { viewModel.play(open.tracks, it) }
         }
@@ -518,10 +591,10 @@ private fun LibraryTab(viewModel: MenzumaViewModel) {
         LazyColumn(contentPadding = bottomPadding()) {
             item {
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(listOf("የቅርብ", "በስም", "በርዝመት").withIndex().toList()) { (index, label) ->
+                    items(listOf(tr("የቅርብ", "Recent"), tr("በስም", "By name"), tr("በርዝመት", "By length")).withIndex().toList()) { (index, label) ->
                         FilterChip(selected = order == index, onClick = { order = index }, label = { Text(label) })
                     }
-                    item { AssistChip(onClick = { naming = "" }, label = { Text("አዲስ playlist") }, leadingIcon = { Icon(Icons.Rounded.Add, null) }) }
+                    item { AssistChip(onClick = { naming = "" }, label = { Text(tr("አዲስ playlist", "New playlist")) }, leadingIcon = { Icon(Icons.Rounded.Add, null) }) }
                 }
             }
             items(library.playlists, key = { "list-${it.id}" }) { list ->
@@ -535,7 +608,7 @@ private fun LibraryTab(viewModel: MenzumaViewModel) {
             if (favorites.isEmpty()) {
                 item {
                     Text(
-                        "ገና ተወዳጅ የለም። ሲያዳምጡ የልብ ምልክቱን ይንኩ።",
+                        tr("ገና ተወዳጅ የለም። ሲያዳምጡ የልብ ምልክቱን ይንኩ።", "No favorites yet. Tap the heart while listening."),
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth().padding(32.dp),
                     )
@@ -550,23 +623,23 @@ private fun LibraryTab(viewModel: MenzumaViewModel) {
     naming?.let { name ->
         AlertDialog(
             onDismissRequest = { naming = null },
-            title = { Text("አዲስ playlist") },
-            text = { OutlinedTextField(value = name, onValueChange = { naming = it }, singleLine = true, placeholder = { Text("ስም") }) },
+            title = { Text(tr("አዲስ playlist", "New playlist")) },
+            text = { OutlinedTextField(value = name, onValueChange = { naming = it }, singleLine = true, placeholder = { Text(tr("ስም", "Name")) }) },
             confirmButton = {
-                TextButton(enabled = name.isNotBlank(), onClick = { viewModel.createPlaylist(name); naming = null }) { Text("ፍጠር") }
+                TextButton(enabled = name.isNotBlank(), onClick = { viewModel.createPlaylist(name); naming = null }) { Text(tr("ፍጠር", "Create")) }
             },
-            dismissButton = { TextButton(onClick = { naming = null }) { Text("ተው") } },
+            dismissButton = { TextButton(onClick = { naming = null }) { Text(tr("ተው", "Cancel")) } },
         )
     }
     deleting?.let { list ->
         AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text("playlist ይሰረዝ?") },
+            title = { Text(tr("playlist ይሰረዝ?", "Delete the playlist?")) },
             text = { Text(list.title) },
             confirmButton = {
-                TextButton(onClick = { viewModel.deletePlaylist(list.id); openId = null; deleting = null }) { Text("ሰርዝ") }
+                TextButton(onClick = { viewModel.deletePlaylist(list.id); openId = null; deleting = null }) { Text(tr("ሰርዝ", "Delete")) }
             },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("ተው") } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(tr("ተው", "Cancel")) } },
         )
     }
 }
@@ -576,7 +649,7 @@ private fun BooksTab(books: BooksViewModel) {
     val state by books.state.collectAsStateWithLifecycle()
     var removing by remember { mutableStateOf<Book?>(null) }
     if (state.books.isEmpty()) {
-        Waiting(state.loading, state.failed, "መጽሐፍት የሉም።")
+        Waiting(state.loading, state.failed, tr("PDF የለም።", "No books yet."))
         return
     }
     LazyColumn(contentPadding = bottomPadding()) {
@@ -587,14 +660,14 @@ private fun BooksTab(books: BooksViewModel) {
                 supportingContent = {
                     Text(
                         when {
-                            percent != null -> "እየወረደ… $percent%"
-                            book.id in state.saved -> "ስልኩ ላይ አለ"
+                            percent != null -> tr("እየወረደ…", "Downloading…") + " $percent%"
+                            book.id in state.saved -> tr("ስልኩ ላይ አለ", "On this phone")
                             else -> "PDF"
                         },
                     )
                 },
                 trailingContent = if (book.id in state.saved) {
-                    { IconButton(onClick = { removing = book }) { Icon(Icons.Rounded.Delete, "ከስልኩ ሰርዝ") } }
+                    { IconButton(onClick = { removing = book }) { Icon(Icons.Rounded.Delete, tr("ከስልኩ ሰርዝ", "Delete from phone")) } }
                 } else null,
                 colors = plain(),
                 modifier = Modifier.clickable { books.open(book) },
@@ -604,10 +677,10 @@ private fun BooksTab(books: BooksViewModel) {
     removing?.let { book ->
         AlertDialog(
             onDismissRequest = { removing = null },
-            title = { Text("ከስልኩ ይሰረዝ?") },
+            title = { Text(tr("ከስልኩ ይሰረዝ?", "Delete from this phone?")) },
             text = { Text(book.title) },
-            confirmButton = { TextButton(onClick = { books.delete(book); removing = null }) { Text("ሰርዝ") } },
-            dismissButton = { TextButton(onClick = { removing = null }) { Text("ተው") } },
+            confirmButton = { TextButton(onClick = { books.delete(book); removing = null }) { Text(tr("ሰርዝ", "Delete")) } },
+            dismissButton = { TextButton(onClick = { removing = null }) { Text(tr("ተው", "Cancel")) } },
         )
     }
 }
@@ -650,7 +723,7 @@ private fun Waiting(loading: Boolean, failed: Boolean, empty: String) {
             CircularProgressIndicator()
         } else {
             Text(
-                if (failed) "መገናኘት አልተቻለም። ኢንተርኔትዎን አይተው ከላይ ያለውን ማደሻ ይንኩ።" else empty,
+                if (failed) tr("መገናኘት አልተቻለም። ኢንተርኔትዎን አይተው ከላይ ያለውን ማደሻ ይንኩ።", "Could not connect. Check your internet and tap refresh above.") else empty,
                 textAlign = TextAlign.Center,
             )
         }

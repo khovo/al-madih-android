@@ -86,12 +86,18 @@ if first_row():
     tap("ወደ ተወዳጅ ጨምር")
     adb("shell", "input", "keyevent", "BACK")
     time.sleep(3)
-tap("ስታቲስቲክስ", wait=8)
-shot("4-stats")
-alive("stats")
+tap("መገለጫ", wait=8)
+shot("4-profile")
+alive("profile")
 tap("ቤተ-መጽሐፍት")
 shot("4-favorites")
-tap("መጽሐፍት", wait=8)
+tap("ማዲሆች", wait=5)
+shot("4-artists")
+alive("artists")
+tap("ማውረዶች", wait=5)
+shot("4-downloads")
+alive("downloads")
+tap("ግጥም PDF", wait=8)
 shot("5-books")
 alive("books")
 for node in re.findall(r"<node [^>]*>", screen()):
@@ -141,6 +147,22 @@ tap("ምናሌ")
 tap("መለያ")
 shot("10-account")
 alive("account")
+adb("shell", "input", "keyevent", "BACK")
+time.sleep(2)
+# Switch to English and look again.
+tap("ምናሌ")
+tap("ቅንብሮች", wait=6)
+tap("ስለ app ው", wait=5)
+tap("የ app ቋንቋ", wait=5)
+shot("14-languages")
+if tap("English", wait=4):
+    for label in ["Apply", "OK", "Done", "Save", "Confirm"]:
+        if f'text="{label}"' in screen():
+            tap(label, wait=3)
+            break
+    time.sleep(8)
+    shot("15-english")
+    alive("english")
 
 log = adb("logcat", "-d").decode("utf-8", "replace")
 crashes = [line for line in log.splitlines() if "AndroidRuntime" in line or "FATAL EXCEPTION" in line]

@@ -30,7 +30,7 @@ data class MenzumaCatalog(val tracks: List<MenzumaTrack>) {
                 val row = it.jsonArray
                 MenzumaTrack(
                     videoId = row[0].jsonPrimitive.content,
-                    title = row[1].jsonPrimitive.content,
+                    title = shownTitle(row[1].jsonPrimitive.content),
                     durationSeconds = row[2].jsonPrimitive.int,
                 )
             }

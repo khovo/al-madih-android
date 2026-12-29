@@ -28,7 +28,7 @@ import okhttp3.Request
 import javax.inject.Inject
 
 private const val QUEUE_LIMIT = 200
-internal const val APP_NAME = "አል-ማዲህ"
+internal val APP_NAME: String get() = tr("አል-ማዲህ", "Al-Madih")
 
 /** The user's own lists, cut down to what is on the approved list. */
 data class SavedList(val id: Long, val title: String, val tracks: List<MenzumaTrack>)

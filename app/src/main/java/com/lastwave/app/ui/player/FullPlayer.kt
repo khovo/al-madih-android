@@ -1542,7 +1542,7 @@ internal fun FullPlayer(
                                     if (currentTab == FullPlayerTab.LYRICS) {
                                         textContext.getString(R.string.set_clarity_row, (track.title).toString(), (track.artist).toString())
                                     } else {
-                                        state.sourceLabel.takeIf { it.isNotBlank() } ?: "አል-ማዲህ"
+                                        state.sourceLabel.takeIf { it.isNotBlank() } ?: com.lastwave.app.almadih.tr("አል-ማዲህ", "Al-Madih")
                                     },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = if (isThemeLight) Color(0xFF444448) else Color.White.copy(alpha = 0.70f),

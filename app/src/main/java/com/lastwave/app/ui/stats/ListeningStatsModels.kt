@@ -2,11 +2,13 @@ package com.lastwave.app.ui.stats
 
 import androidx.compose.runtime.Immutable
 
-enum class StatsTimeRange(val label: String) {
-    TODAY("ዛሬ"),
-    WEEK("ሳምንት"),
-    MONTH_TO_DATE("ወር"),
-    YEAR_TO_DATE("ዓመት"),
+enum class StatsTimeRange(private val am: String, private val en: String) {
+    TODAY("ዛሬ", "Today"),
+    WEEK("ሳምንት", "Week"),
+    MONTH_TO_DATE("ወር", "Month"),
+    YEAR_TO_DATE("ዓመት", "Year");
+
+    val label: String get() = com.lastwave.app.almadih.tr(am, en)
 }
 
 enum class TimelineMetric(val label: String) {
@@ -16,7 +18,7 @@ enum class TimelineMetric(val label: String) {
 }
 
 enum class CategoryFilter(val label: String) {
-    SONG("Song"),
+    SONG("Audio"),
     ALBUM("Album"),
     ARTIST("Artist"),
     GENRE("Genre"),

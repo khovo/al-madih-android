@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.stats
 
+import com.lastwave.app.almadih.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -291,10 +292,10 @@ private fun HeroCard(state: ListeningStatsUiState, onSelectSource: (HomeStatsSou
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     when (state.selectedRange) {
-                        StatsTimeRange.TODAY -> "ዛሬ"
-                        StatsTimeRange.WEEK -> "በዚህ ሳምንት"
-                        StatsTimeRange.MONTH_TO_DATE -> "በዚህ ወር"
-                        StatsTimeRange.YEAR_TO_DATE -> "በዚህ ዓመት"
+                        StatsTimeRange.TODAY -> tr("ዛሬ", "Today")
+                        StatsTimeRange.WEEK -> tr("በዚህ ሳምንት", "This week")
+                        StatsTimeRange.MONTH_TO_DATE -> tr("በዚህ ወር", "This month")
+                        StatsTimeRange.YEAR_TO_DATE -> tr("በዚህ ዓመት", "This year")
                     },
                     style = Xp.overline,
                     color = onColor.copy(alpha = 0.75f),

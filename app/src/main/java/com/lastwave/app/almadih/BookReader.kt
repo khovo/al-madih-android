@@ -88,17 +88,17 @@ fun BookReader(title: String, file: File, startPage: Int, onPage: (Int) -> Unit,
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.statusBarsPadding()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "ተመለስ") }
+                IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("ተመለስ", "Back")) }
                 Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 if (pages != null) {
                     Text("${list.firstVisibleItemIndex + 1}/${pages.count}")
                     IconButton(onClick = { zoom = if (zoom == 1) 2 else 1 }) {
-                        Icon(if (zoom == 1) Icons.Rounded.ZoomIn else Icons.Rounded.ZoomOut, "አጉላ")
+                        Icon(if (zoom == 1) Icons.Rounded.ZoomIn else Icons.Rounded.ZoomOut, tr("አጉላ", "Zoom"))
                     }
                 }
             }
             if (pages == null) {
-                Text("መጽሐፉን መክፈት አልተቻለም። ሰርዘው እንደገና ያውርዱት።", Modifier.padding(24.dp))
+                Text(tr("PDF ውን መክፈት አልተቻለም። ሰርዘው እንደገና ያውርዱት።", "Could not open the book. Delete it and download it again."), Modifier.padding(24.dp))
                 return@Column
             }
             BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -120,7 +120,7 @@ fun BookReader(title: String, file: File, startPage: Int, onPage: (Int) -> Unit,
                             .aspectRatio(if (image != null) image.width.toFloat() / image.height else 0.7f)
                             .background(Color.White)
                         if (image != null) {
-                            Image(image.asImageBitmap(), "ገጽ ${index + 1}", shape, contentScale = ContentScale.FillWidth)
+                            Image(image.asImageBitmap(), tr("ገጽ", "Page") + " ${index + 1}", shape, contentScale = ContentScale.FillWidth)
                         } else {
                             androidx.compose.foundation.layout.Box(shape)
                         }

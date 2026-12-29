@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.almadih.tr
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -124,7 +125,7 @@ internal fun PlayerLikeButton(
             }
             .semantics {
                 selected = liked
-                contentDescription = if (liked) "ከተወዳጅ አውጣ" else "ወደ ተወዳጅ ጨምር"
+                contentDescription = if (liked) tr("ከተወዳጅ አውጣ", "Remove from favorites") else tr("ወደ ተወዳጅ ጨምር", "Add to favorites")
             }
             .graphicsLayer {
                 scaleX = pressScale
