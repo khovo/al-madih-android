@@ -48,13 +48,14 @@ def alive(step):
 
 
 def first_row():
-    """Tap the first list row that shows a duration."""
+    """Tap the first card or row that shows a duration."""
     for node in re.findall(r"<node [^>]*>", screen()):
         m = re.search(r'text="\d+:\d\d(:\d\d)?"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node)
         if m:
-            adb("shell", "input", "tap", str(int(m.group(4)) + 40), str(int(m.group(3))))
+            x1, y1, x2, y2 = map(int, m.groups()[1:])
+            adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
             return True
-    note("NOT FOUND: a track row")
+    note("NOT FOUND: a track")
     return False
 
 
@@ -78,14 +79,17 @@ if first_row():
     size = re.search(r"(\d+)x(\d+)", adb("shell", "wm", "size").decode())
     width, height = int(size.group(1)), int(size.group(2))
     # The mini player sits at the bottom; tapping it opens the full player.
-    adb("shell", "input", "tap", str(width // 3), str(int(height * 0.90)))
+    adb("shell", "input", "tap", str(width // 3), str(int(height * 0.80)))
     time.sleep(5)
     shot("3-player")
     alive("full player")
     tap("ወደ ተወዳጅ ጨምር")
     adb("shell", "input", "keyevent", "BACK")
     time.sleep(3)
-tap("ተወዳጅ")
+tap("ስታቲስቲክስ", wait=8)
+shot("4-stats")
+alive("stats")
+tap("ቤተ-መጽሐፍት")
 shot("4-favorites")
 tap("መጽሐፍት", wait=8)
 shot("5-books")
@@ -100,8 +104,17 @@ shot("6-reader")
 alive("reading a book")
 adb("shell", "input", "keyevent", "BACK")
 time.sleep(3)
+tap("ዋና")
+shot("7-feed")
+adb("shell", "input", "swipe", "160", "450", "160", "150", "400")
+time.sleep(3)
+shot("8-feed-scrolled")
+adb("shell", "input", "swipe", "160", "150", "160", "500", "200")
+time.sleep(2)
+tap("ምናሌ")
+shot("9-quick-actions")
 tap("መለያ")
-shot("7-account")
+shot("10-account")
 alive("account")
 
 log = adb("logcat", "-d").decode("utf-8", "replace")

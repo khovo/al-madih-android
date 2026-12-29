@@ -111,15 +111,15 @@ class MenzumaViewModel @Inject constructor(
 
     /** Plays [tracks] from [index]; nothing outside this list is ever added to the queue. */
     fun play(tracks: List<MenzumaTrack>, index: Int) {
-        val queue = tracks.drop(index).take(QUEUE_LIMIT).map {
-            PlayableTrack(
-                title = it.title,
-                artist = APP_NAME,
-                artworkUrl = "https://i.ytimg.com/vi/${it.videoId}/hqdefault.jpg",
-                videoId = it.videoId,
-                durationMs = it.durationSeconds * 1000L,
-            )
-        }
+        val queue = tracks.drop(index).take(QUEUE_LIMIT).map { it.toPlayable() }
         if (queue.isNotEmpty()) player.playQueue(queue, 0, sourceLabel = APP_NAME, enableRadioContinuation = false)
     }
 }
+
+internal fun MenzumaTrack.toPlayable() = PlayableTrack(
+    title = title,
+    artist = APP_NAME,
+    artworkUrl = "https://i.ytimg.com/vi/$videoId/hqdefault.jpg",
+    videoId = videoId,
+    durationMs = durationSeconds * 1000L,
+)
