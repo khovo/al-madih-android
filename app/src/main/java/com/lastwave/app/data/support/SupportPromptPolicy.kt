@@ -1,5 +1,8 @@
 package com.lastwave.app.data.support
 
+// Al-Madih: the upstream donate/star prompt is not shown.
+private val UPSTREAM_PROMPT_DISABLED = true
+
 object SupportPromptLimits {
     const val FIRST_PLAYBACK_MS = 0L
     const val MIN_INTERVAL_MS = 4 * 60 * 60_000L
@@ -29,7 +32,7 @@ data class SupportPromptState(
 /** Wall-clock time and the local calendar day come from the caller, keeping this policy pure. */
 class SupportPromptPolicy {
     fun canShow(state: SupportPromptState, nowMs: Long, localEpochDay: Long): Boolean {
-        if (nowMs < 0L || state.optedOut || state.playbackMs < SupportPromptLimits.FIRST_PLAYBACK_MS) return false
+        if (UPSTREAM_PROMPT_DISABLED || nowMs < 0L || state.optedOut || state.playbackMs < SupportPromptLimits.FIRST_PLAYBACK_MS) return false
         val lastDay = state.lastShownEpochDay
         // Moving the clock back must not reset today's allowance or shorten a cooldown.
         if (lastDay != null && localEpochDay < lastDay) return false

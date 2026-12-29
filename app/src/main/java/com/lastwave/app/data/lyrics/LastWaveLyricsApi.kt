@@ -37,6 +37,8 @@ private data class LastWaveLyricsWord(
     val end: Long? = null,
 )
 
+private val DISABLED = true
+
 @Singleton
 class LastWaveLyricsApi @Inject constructor(private val okHttpClient: OkHttpClient) {
     private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
@@ -49,6 +51,7 @@ class LastWaveLyricsApi @Inject constructor(private val okHttpClient: OkHttpClie
         isrc: String? = null,
         videoId: String? = null,
     ): LyricsResult.Success? = withContext(Dispatchers.IO) {
+        if (DISABLED) return@withContext null // Al-Madih: no requests to the upstream server.
         if ((title.isBlank() || artist.isBlank()) && isrc.isNullOrBlank() && videoId.isNullOrBlank()) {
             return@withContext null
         }

@@ -1,0 +1,65 @@
+name: Build APK
+
+# Run by hand (Actions, Build APK, Run workflow). The APK is attached to a
+# pre-release of this repository, so it can be downloaded on a phone.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+
+      # With the four KEYSTORE secrets the APK updates the installed Al-Madih.
+      # Without them it is signed with a throwaway key and installs beside it.
+      - name: Signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$RUNNER_TEMP/release.jks"
+            {
+              echo "RELEASE_STORE_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "RELEASE_KEY_ALIAS=$KEY_ALIAS"
+              echo "RELEASE_KEY_PASSWORD=$KEY_PASSWORD"
+              echo "APP_SUFFIX="
+            } >> "$GITHUB_ENV"
+          else
+            keytool -genkeypair -keystore "$RUNNER_TEMP/release.jks" -storepass throwaway -keypass throwaway \
+              -alias test -keyalg RSA -keysize 2048 -validity 3650 -dname CN=Al-Madih-Test
+            {
+              echo "RELEASE_STORE_PASSWORD=throwaway"
+              echo "RELEASE_KEY_ALIAS=test"
+              echo "RELEASE_KEY_PASSWORD=throwaway"
+              echo "APP_SUFFIX=.test"
+            } >> "$GITHUB_ENV"
+          fi
+          echo "RELEASE_STORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: ./gradlew :app:assembleRelease -PminSdk=24 -PtargetAbis=arm64-v8a,armeabi-v7a -PappSuffix="$APP_SUFFIX" --no-configuration-cache
+
+      - name: Publish the APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp "$(find app/build/outputs/apk/release -name '*.apk' | head -1)" "Al-Madih${APP_SUFFIX}-${GITHUB_RUN_NUMBER}.apk"
+          gh release create "build-${GITHUB_RUN_NUMBER}" Al-Madih*.apk --prerelease --target "$GITHUB_SHA" \
+            --title "Al-Madih test build ${GITHUB_RUN_NUMBER}" --notes "Test build."
+
+      - name: Remove the signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"

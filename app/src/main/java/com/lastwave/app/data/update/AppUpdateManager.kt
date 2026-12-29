@@ -67,6 +67,8 @@ enum class ApkVariant {
     VIVO_ORIGIN,
 }
 
+private val UPSTREAM_UPDATES_DISABLED = true
+
 @Singleton
 class AppUpdateManager @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -117,6 +119,7 @@ class AppUpdateManager @Inject constructor(
     }
 
     fun checkForUpdate(isSilent: Boolean = false) {
+        if (UPSTREAM_UPDATES_DISABLED) return // Al-Madih: never offer the upstream APK.
         scope.launch {
             _updateInfo.update {
                 it.copy(

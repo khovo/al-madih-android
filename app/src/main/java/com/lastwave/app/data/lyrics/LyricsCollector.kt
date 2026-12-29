@@ -25,6 +25,8 @@ import javax.inject.Singleton
  * none, lyrics where a song is missing) and counts this against the same per-IP limit as lookups,
  * so the app sends at most one push per song per session and never retries.
  */
+private val DISABLED = true
+
 @Singleton
 class LyricsCollector @Inject constructor(
     private val http: OkHttpClient,
@@ -43,6 +45,7 @@ class LyricsCollector @Inject constructor(
         isrc: String?,
         result: LyricsResult?,
     ) {
+        if (DISABLED) return // Al-Madih: nothing is sent to the upstream lyrics server.
         val durationMs = (durationSeconds ?: 0) * 1000L
         if (title.isBlank() || artist.isBlank() || durationMs <= 0) return
         val lyrics = (result as? LyricsResult.Success)?.takeIf { isShareable(it) }
