@@ -210,7 +210,7 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                     val navController = rememberNavController()
                     val backStackEntry by navController.currentBackStackEntryAsState()
                     val currentRoute = backStackEntry?.destination?.route
-                    val hasBottomNavigation = currentRoute == Screen.MainShell.route && !themeState.hideNavTabs
+                    val hasBottomNavigation = false
                     val isJamScreen = currentRoute == Screen.Jam.route || currentRoute?.startsWith("jam") == true
                     val isWrappedScreen = currentRoute == Screen.Wrapped.route
 
@@ -236,7 +236,7 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                                 hideMiniPlayer = isJamScreen || isWrappedScreen || currentRoute == Screen.DesktopRemote.route,
                                 webContentScreen = isWebLoginScreen,
                             ) {
-                                LastWaveNavHost(navController)
+                                com.lastwave.app.almadih.MenzumaHome()
                             }
                             // Dialog windows would cover the splash even above the overlay.
                             if (!launchBrandVisible()) {
@@ -386,7 +386,7 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
         val isLocalAudioIntent = intent?.action == Intent.ACTION_VIEW &&
             (scheme == "content" || scheme == "file") &&
             uri != null
-        val hasPlaybackTarget = isSupportedMusicLink || isLocalAudioIntent || intent?.action == Intent.ACTION_SEND
+        val hasPlaybackTarget = isLocalAudioIntent // Al-Madih: only approved audio and the user's own files.
         if (hasPlaybackTarget) {
             runCatching { linkPlaybackResolver.get().handleIntent(intent) }
         }

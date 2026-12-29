@@ -521,7 +521,7 @@ class MusicPlayer @Inject constructor(
     private var unshuffledQueueOrder: List<String>? = null
     private var suppressingQueueEvents = false
     /** Settings -> Autoplay similar songs. Off: the queue ends where the user left it. */
-    @Volatile internal var autoplaySimilarEnabled = true
+    @Volatile internal var autoplaySimilarEnabled = false // Al-Madih: never add unapproved audio.
     @Volatile
     internal var crossfadeDurationMs = 5_000L
     /**
@@ -2805,7 +2805,7 @@ class MusicPlayer @Inject constructor(
                         if (!explicitMixActive) disableRadioQueue()
                     }
                 }
-                autoplaySimilarEnabled = settings.autoplaySimilarEnabled
+                autoplaySimilarEnabled = false
                 crossfadeDurationMs = settings.crossfadeSeconds.coerceIn(1, 12) * 1000L
                 stopPlaybackOnTaskRemovedPref = settings.stopPlaybackOnTaskRemoved
                 if (pauseOnZeroVolumePref != settings.pauseOnZeroVolume) {
@@ -3598,6 +3598,7 @@ class MusicPlayer @Inject constructor(
      * provider. If it is already the current song it carries on without a restart.
      */
     fun startMix(track: PlayableTrack) = onMain {
+        if (track.title.isNotEmpty()) return@onMain // Al-Madih: no mixes of unapproved audio.
         if (zeroVolumePlaybackObserver.shouldBlockPlayAction()) return@onMain
         val label = "${track.title} Mix"
         val current = if (playerDelegate.isInitialized()) player.currentMediaItem?.toPlayableTrack() else null

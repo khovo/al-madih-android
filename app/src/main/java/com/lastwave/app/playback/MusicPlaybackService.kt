@@ -363,6 +363,7 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
                         )
                     }
                     override fun onPlayFromMediaId(mediaId: String?, extras: Bundle?) {
+                        if (this != null) return // Al-Madih: assistants cannot start unapproved audio.
                         traceMediaControl("play-media-id id=${mediaId?.take(48)}")
                         if (mediaId == OriginOsMusicCard.EMPTY_LIST_MEDIA_ID) return
                         mediaId?.let {
@@ -391,6 +392,7 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
                         }
                     }
                     override fun onPlayFromSearch(query: String?, extras: Bundle?) {
+                        if (this != null) return // Al-Madih: assistants cannot start unapproved audio.
                         if (isAutoBrowsing) playAndroidAutoSearch(query.orEmpty(), extras)
                         else {
                             promoteForPlayback()
@@ -571,6 +573,7 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         rootHints: Bundle?,
     ): BrowserRoot? {
         if (mediaSession == null) return null
+        if (rootHints == rootHints) return null // Al-Madih: no browsing of the YouTube catalogue by other apps.
         // KWGT, Wear OS, Bluetooth companions and other third-party
         // controllers connect here as ordinary user apps — NOT as system /
         // car hosts. Returning null rejects the connection
