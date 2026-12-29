@@ -1,8 +1,6 @@
 package com.lastwave.app.almadih
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,18 +11,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -52,33 +47,22 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.lastwave.app.ui.player.LocalMiniPlayerScrollClearance
 
-/** The whole of Al-Madih for now: the approved audio, its categories and a search over them. */
+/** The whole of Al-Madih for now: the approved audio and a search over it. */
 @Composable
 fun MenzumaHome(viewModel: MenzumaViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
-    var categories by rememberSaveable { mutableStateOf(false) }
-    var sourceId by rememberSaveable { mutableStateOf<Int?>(null) }
     var about by rememberSaveable { mutableStateOf(false) }
     val catalog = state.catalog
-    val source = catalog.sources.firstOrNull { it.id == sourceId }
-    val showCategories = categories && source == null && query.isBlank()
-    val shown = remember(catalog, query, sourceId) { catalog.search(query, sourceId) }
+    val shown = remember(catalog, query) { catalog.search(query) }
     val clearance = LocalMiniPlayerScrollClearance.current
-
-    BackHandler(enabled = source != null) { sourceId = null }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.statusBarsPadding()) {
             Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (source != null) {
-                    IconButton(onClick = { sourceId = null }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "ተመለስ") }
-                }
                 Text(
-                    source?.name ?: "አል-ማዲህ",
+                    "አል-ማዲህ",
                     style = MaterialTheme.typography.headlineSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
                 IconButton(onClick = viewModel::refresh) { Icon(Icons.Rounded.Refresh, "አድስ") }
@@ -93,12 +77,6 @@ fun MenzumaHome(viewModel: MenzumaViewModel = hiltViewModel()) {
                 shape = RoundedCornerShape(28.dp),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
             )
-            if (source == null) {
-                Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = !categories, onClick = { categories = false }, label = { Text("ሁሉም") })
-                    FilterChip(selected = categories, onClick = { categories = true; query = "" }, label = { Text("ምድቦች") })
-                }
-            }
             if (catalog.tracks.isEmpty()) {
                 Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
                     if (state.loading) {
@@ -111,25 +89,13 @@ fun MenzumaHome(viewModel: MenzumaViewModel = hiltViewModel()) {
                         )
                     }
                 }
-            } else if (showCategories) {
-                val counts = remember(catalog) { catalog.tracks.flatMap { it.sourceIds }.groupingBy { it }.eachCount() }
-                LazyColumn(contentPadding = PaddingValues(bottom = clearance + 16.dp)) {
-                    items(catalog.sources.filter { it.id in counts }, key = { it.id }) { item ->
-                        ListItem(
-                            headlineContent = { Text(item.name) },
-                            supportingContent = { Text("${counts[item.id]} ድምጾች") },
-                            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
-                            modifier = Modifier.clickable { sourceId = item.id },
-                        )
-                    }
-                }
             } else {
                 val listState = rememberLazyListState()
                 LazyColumn(state = listState, contentPadding = PaddingValues(bottom = clearance + 16.dp)) {
                     itemsIndexed(shown, key = { _, track -> track.videoId }) { index, track ->
                         ListItem(
                             headlineContent = { Text(track.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                            supportingContent = { Text("${catalog.artistOf(track)} · ${clock(track.durationSeconds)}", maxLines = 1) },
+                            supportingContent = { Text(clock(track.durationSeconds)) },
                             leadingContent = {
                                 AsyncImage(
                                     model = "https://i.ytimg.com/vi/${track.videoId}/mqdefault.jpg",
@@ -139,7 +105,7 @@ fun MenzumaHome(viewModel: MenzumaViewModel = hiltViewModel()) {
                                 )
                             },
                             colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
-                            modifier = Modifier.clickable { viewModel.play(shown, index, source?.name ?: "Al-Madih") },
+                            modifier = Modifier.clickable { viewModel.play(shown, index) },
                         )
                     }
                 }

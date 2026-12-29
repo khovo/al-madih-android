@@ -16,7 +16,8 @@ The plan is in `docs/ANDROID-ARCHITECTURE.md`.
 - Own application id, name and icon.
 - No crash reporting, update check, lyrics upload or lookup on the upstream
   project's server, and no donate prompt.
-- The app opens on its own screen with only the approved menzuma and neshida
+- The app opens on its own screen with only the approved menzuma and neshida,
+  with no publisher names or categories
   (from the Al-Madih server's list). Radio, mixes, autoplay of similar songs,
   links to other services, Android Auto browsing and assistant search are off.
 - Their GitHub workflows are replaced by `.github/workflows/apk.yml`.

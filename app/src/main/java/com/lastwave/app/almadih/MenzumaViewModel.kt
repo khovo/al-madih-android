@@ -20,6 +20,7 @@ import javax.inject.Inject
 
 private const val CATALOG_URL = "https://plvwekqijxvosxrkypiw.supabase.co/functions/v1/catalog"
 private const val QUEUE_LIMIT = 200
+private const val APP_NAME = "አል-ማዲህ"
 
 data class MenzumaUiState(
     val catalog: MenzumaCatalog = MenzumaCatalog.EMPTY,
@@ -63,17 +64,16 @@ class MenzumaViewModel @Inject constructor(
     }
 
     /** Plays [tracks] from [index]; nothing outside this list is ever added to the queue. */
-    fun play(tracks: List<MenzumaTrack>, index: Int, label: String) {
-        val catalog = _state.value.catalog
+    fun play(tracks: List<MenzumaTrack>, index: Int) {
         val queue = tracks.drop(index).take(QUEUE_LIMIT).map {
             PlayableTrack(
                 title = it.title,
-                artist = catalog.artistOf(it),
+                artist = APP_NAME,
                 artworkUrl = "https://i.ytimg.com/vi/${it.videoId}/hqdefault.jpg",
                 videoId = it.videoId,
                 durationMs = it.durationSeconds * 1000L,
             )
         }
-        if (queue.isNotEmpty()) player.playQueue(queue, 0, sourceLabel = label, enableRadioContinuation = false)
+        if (queue.isNotEmpty()) player.playQueue(queue, 0, sourceLabel = APP_NAME, enableRadioContinuation = false)
     }
 }
