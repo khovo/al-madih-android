@@ -121,7 +121,7 @@ for node in re.findall(r"<node [^>]*>", screen()):
         time.sleep(4)
         break
 shot("11-song-menu")
-tap("Start Mix", wait=8) if "Start Mix" in screen() else adb("shell", "input", "keyevent", "BACK")
+tap("ቅልቅል ጀምር", wait=8)
 time.sleep(3)
 alive("song menu")
 tap("ምናሌ")

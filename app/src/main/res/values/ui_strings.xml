@@ -237,7 +237,7 @@
     <string name="player_play_music" formatted="false">"Play music"</string>
     <string name="player_playback_speed" formatted="false">"Playback Speed"</string>
     <string name="set_auto_upgrade_hi_res" formatted="false">"Playback start"</string>
-    <string name="set_playback_and_ui" formatted="false">"Playback &amp; UI"</string>
+    <string name="set_playback_and_ui" formatted="false">"ማጫወትና ገጽታ"</string>
     <string name="pl_playlist_saved" formatted="false">"Playlist saved!"</string>
     <string name="player_precision_dsp_active" formatted="false">"Precision DSP active"</string>
     <string name="set_haptics_dsp" formatted="false">"Precision Media3 DSP engine active"</string>
@@ -281,7 +281,7 @@
     <string name="player_sync_offset" formatted="false">"Sync offset"</string>
     <string name="set_sync_playlist_json" formatted="false">"Sync playlist JSON?"</string>
     <string name="set_sync_playlist_progress">"Syncing %1$s/%2$s • %3$s"</string>
-    <string name="set_system_and_about" formatted="false">"System &amp; About"</string>
+    <string name="set_system_and_about" formatted="false">"ስርዓትና ስለ app ው"</string>
     <string name="player_tail_55_freeze" formatted="false">"Tail: 55% Freeze"</string>
     <string name="player_tail_dry" formatted="false">"Tail: Dry"</string>
     <string name="profile_take_me_to_yt_music_login" formatted="false">"Take me to YT Music login"</string>
