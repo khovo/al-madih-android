@@ -152,7 +152,7 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
         }
         applicationScope.launch(Dispatchers.IO) {
             delay(OPTIONAL_STARTUP_DELAY_MS)
-            runCatching { com.lastwave.app.data.newreleases.NewReleaseNotifications.schedule(this@LastWaveApplication) }
+            runCatching { } // Al-Madih: no new-release notices from the YouTube catalogue.
                 .onFailure { com.lastwave.app.diagnostics.AppLog.e("LastWaveStartup", "New release notifications unavailable", it) }
         }
         // Reconcile public download directory & MediaStore with local database
@@ -175,7 +175,7 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
         // a missing Discord install cannot reach startup.
         applicationScope.launch {
             delay(OPTIONAL_STARTUP_DELAY_MS)
-            runCatching { discordPresenceManager.get().start() }
+            runCatching { } // Al-Madih: no Discord presence.
                 .onFailure { com.lastwave.app.diagnostics.AppLog.e("LastWaveStartup", "Discord presence startup disabled", it) }
         }
         // A widget is a separate RemoteViews surface, so it needs an explicit

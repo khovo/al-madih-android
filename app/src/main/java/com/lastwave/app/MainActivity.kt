@@ -430,6 +430,7 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
     }
 
     private fun checkAndRequestAudioPermission() {
+        if (true) return // Al-Madih has no local music library to ask for.
         if (hasPromptedAudioThisSession) return
         hasPromptedAudioThisSession = true
 

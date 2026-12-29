@@ -1064,13 +1064,13 @@ class PlayerViewModel @Inject constructor(
             try {
                 val liked = trackLikeController.toggle(track)
                 onResult?.invoke(liked)
-                _toastMessage.emit(if (liked) "Added to Liked Songs" else "Removed from Liked Songs")
+                _toastMessage.emit(if (liked) "ወደ ተወዳጅ ተጨመረ" else "ከተወዳጅ ተወገደ")
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (error: Exception) {
                 android.util.Log.e("PlayerViewModel", "Like toggle failed", error)
                 // emit, not tryEmit: this flow has no buffer, so tryEmit was always dropped.
-                _toastMessage.emit("Couldn't update Liked Songs")
+                _toastMessage.emit("ተወዳጁን ማስተካከል አልተቻለም")
             }
         }
     }
@@ -1083,7 +1083,7 @@ class PlayerViewModel @Inject constructor(
                 throw cancellation
             } catch (error: Exception) {
                 android.util.Log.e("PlayerViewModel", "Like failed", error)
-                _toastMessage.emit("Couldn't update Liked Songs")
+                _toastMessage.emit("ተወዳጁን ማስተካከል አልተቻለም")
             }
         }
     }

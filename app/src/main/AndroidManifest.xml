@@ -7,20 +7,16 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- In-app updates install the GitHub release APK through PackageInstaller. -->
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
-    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Target audio playback and known music players without requiring QUERY_ALL_PACKAGES -->
     <queries>
         <intent>
@@ -46,7 +42,6 @@
         android:maxSdkVersion="28" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
-    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <!-- WorkManager reschedules the battery-aware new release check after reboot. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
@@ -103,37 +98,11 @@
             </intent-filter>
 
 
-            <!-- Last.fm auth callback redirect -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="lastwave" android:host="auth-callback" />
-            </intent-filter>
 
 
 
 
 
-            <!-- Local audio files ("Open With" from Files / file managers) -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="content" />
-                <data android:scheme="file" />
-                <data android:mimeType="audio/*" />
-                <data android:mimeType="application/ogg" />
-                <data android:mimeType="application/x-ogg" />
-                <data android:mimeType="application/flac" />
-                <data android:mimeType="application/x-flac" />
-                <data android:mimeType="application/x-dsf" />
-                <data android:mimeType="application/x-dff" />
-                <data android:mimeType="audio/x-dsf" />
-                <data android:mimeType="audio/x-dff" />
-                <data android:mimeType="audio/dsf" />
-                <data android:mimeType="audio/dff" />
-            </intent-filter>
 
 
         </activity>
@@ -260,25 +229,9 @@
         </service>
 
         <!-- Wearable Data Layer Listener for Wear OS communication -->
-        <service
-            android:name=".sync.PhoneWearableListenerService"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
-                <data android:scheme="wear" android:host="*" android:pathPrefix="/lastwave" />
-            </intent-filter>
-        </service>
 
         <!-- Foreground service required on Android 10+ (and enforced on API 34+) for internal playback capture via MediaProjection -->
-        <service
-            android:name=".data.recognition.AudioPlaybackCaptureService"
-            android:exported="false"
-            android:foregroundServiceType="mediaProjection" />
 
-        <service
-            android:name=".data.scrobbler.LastFmTransferService"
-            android:exported="false"
-            android:foregroundServiceType="dataSync" />
 
         <receiver
             android:name="androidx.media.session.MediaButtonReceiver"
@@ -325,17 +278,6 @@
                 android:resource="@xml/wave_circular_widget_info" />
         </receiver>
 
-        <receiver
-            android:name=".widget.wave.WaveLibraryWidgetProvider"
-            android:exported="false"
-            android:label="@string/wave_widget_library_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/wave_library_widget_info" />
-        </receiver>
 
         <receiver
             android:name=".widget.wave.WaveWidgetActionReceiver"
@@ -365,9 +307,6 @@
         </receiver>
 
         <!-- Install status for in-app updates (explicit PendingIntent only). -->
-        <receiver
-            android:name=".data.update.UpdateInstallReceiver"
-            android:exported="false" />
 
         <!-- Retained for the Playlist module's M3U export (SAF/legacy write) -->
         <provider

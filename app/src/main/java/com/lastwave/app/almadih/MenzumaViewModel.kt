@@ -1,66 +1,112 @@
 package com.lastwave.app.almadih
 
-import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.lastwave.app.BuildConfig
+import com.lastwave.app.data.generate.youtubeVideoIdOrNull
+import com.lastwave.app.data.playlist.LIKED_SONGS_MODE
+import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.PlayableTrack
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import java.io.File
 import javax.inject.Inject
 
-private const val CATALOG_URL = "https://plvwekqijxvosxrkypiw.supabase.co/functions/v1/catalog"
 private const val QUEUE_LIMIT = 200
-private const val APP_NAME = "አል-ማዲህ"
+internal const val APP_NAME = "አል-ማዲህ"
 
-data class MenzumaUiState(
-    val catalog: MenzumaCatalog = MenzumaCatalog.EMPTY,
-    val loading: Boolean = true,
-    val failed: Boolean = false,
-)
+/** The user's own lists, cut down to what is on the approved list. */
+data class SavedList(val id: Long, val title: String, val tracks: List<MenzumaTrack>)
+
+data class Library(val favorites: List<MenzumaTrack> = emptyList(), val playlists: List<SavedList> = emptyList())
 
 @HiltViewModel
 class MenzumaViewModel @Inject constructor(
-    @ApplicationContext private val context: Context,
+    private val repository: CatalogRepository,
+    private val playlists: PlaylistRepository,
+    private val account: AlmadihAccount,
     private val http: OkHttpClient,
     private val player: MusicPlayer,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(MenzumaUiState())
-    val state = _state.asStateFlow()
+    val state = repository.state
+    val session = account.session
+
+    val library = combine(repository.state, playlists.changes.onStart { emit(Unit) }) { catalogState, _ ->
+        val known = catalogState.catalog.tracks.associateBy { it.videoId }
+        val all = runCatching { playlists.getAll() }.getOrDefault(emptyList())
+        fun approved(mode: String) = all.filter { it.mode == mode }.map { list ->
+            SavedList(list.id, list.title, list.tracks.mapNotNull { known[it.youtubeVideoIdOrNull()] })
+        }
+        Library(approved(LIKED_SONGS_MODE).firstOrNull()?.tracks.orEmpty(), approved("custom"))
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Library())
+
+    private val _signingIn = MutableStateFlow(false)
+    val signingIn = _signingIn.asStateFlow()
+    private var signInJob: Job? = null
+
+    private val _update = MutableStateFlow<String?>(null)
+    /** Download page of a newer Al-Madih, when the server announces one. */
+    val update = _update.asStateFlow()
 
     init {
-        refresh()
+        viewModelScope.launch {
+            repository.refresh()
+            account.syncFavorites()
+            playlists.changes.collect { account.syncFavorites() }
+        }
+        viewModelScope.launch { _update.value = newerVersion() }
     }
 
-    /** Shows the saved list at once, then the server's. */
     fun refresh() {
         viewModelScope.launch {
-            _state.update { it.copy(loading = true, failed = false) }
-            val cache = File(context.filesDir, "menzuma-catalog.json")
-            if (_state.value.catalog.tracks.isEmpty()) {
-                withContext(Dispatchers.IO) { runCatching { MenzumaCatalog.parse(cache.readText()) }.getOrNull() }
-                    ?.let { saved -> _state.update { it.copy(catalog = saved) } }
-            }
-            val fresh = withContext(Dispatchers.IO) {
-                runCatching {
-                    http.newCall(Request.Builder().url(CATALOG_URL).build()).execute().use { response ->
-                        check(response.isSuccessful) { "HTTP ${response.code}" }
-                        val text = response.body.string()
-                        MenzumaCatalog.parse(text).also { cache.writeText(text) }
-                    }
-                }.getOrNull()
-            }
-            _state.update { it.copy(catalog = fresh ?: it.catalog, loading = false, failed = fresh == null) }
+            repository.refresh()
+            account.syncFavorites()
         }
+    }
+
+    /** [open] gets the Telegram link to show the user. */
+    fun signIn(open: (String) -> Unit) {
+        signInJob?.cancel()
+        signInJob = viewModelScope.launch {
+            _signingIn.value = true
+            runCatching {
+                val (nonce, link) = account.startSignIn()
+                open(link)
+                if (account.finishSignIn(nonce)) account.syncFavorites()
+            }
+            _signingIn.value = false
+        }
+    }
+
+    fun signOut() = account.signOut()
+
+    fun dismissUpdate() {
+        _update.value = null
+    }
+
+    private suspend fun newerVersion(): String? = withContext(Dispatchers.IO) {
+        runCatching {
+            http.newCall(Request.Builder().url("$FUNCTIONS_URL/app-user/version").build()).execute().use {
+                val latest = Json.parseToJsonElement(it.body.string()).jsonObject.getValue("latest").jsonObject
+                val url = latest.getValue("url").jsonPrimitive.content
+                url.takeIf { latest.getValue("code").jsonPrimitive.int > BuildConfig.VERSION_CODE && url.startsWith("https://") }
+            }
+        }.getOrNull()
     }
 
     /** Plays [tracks] from [index]; nothing outside this list is ever added to the queue. */
