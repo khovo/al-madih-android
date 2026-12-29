@@ -18,7 +18,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
 
       # With the four KEYSTORE secrets the APK updates the installed Al-Madih.
       # Without them it is signed with a throwaway key and installs beside it.
