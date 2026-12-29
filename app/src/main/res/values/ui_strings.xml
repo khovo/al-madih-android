@@ -39,7 +39,7 @@
     <string name="set_lyrics_button_mode" formatted="false">"Floating button mode active • Card hidden"</string>
     <string name="set_home_and_organization" formatted="false">"Home &amp; Organization"</string>
     <string name="search_local_match" formatted="false">"LOCAL MATCH"</string>
-    <string name="player_lyrics" formatted="false">"LYRICS"</string>
+    <string name="player_lyrics" formatted="false">"ግጥም"</string>
     <string name="set_line_by_line_synced_lyrics" formatted="false">"Line-by-line synced lyrics"</string>
     <string name="set_lyrics_and_sync" formatted="false">"Lyrics &amp; Sync"</string>
     <string name="player_lyrics_size_value_percent">"Lyrics size: %1$s%%"</string>
@@ -47,10 +47,10 @@
     <string name="set_monet_color_presets" formatted="false">"Monet Color Presets"</string>
     <string name="set_monet_color" formatted="false">"Monet Dynamic Color"</string>
     <string name="set_mono" formatted="false">"Mono"</string>
-    <string name="common_player_heading" formatted="false">"NOW PLAYING"</string>
+    <string name="common_player_heading" formatted="false">"እየተጫወተ"</string>
     <string name="set_bg_style" formatted="false">"Now Playing Background"</string>
     <string name="set_output_and_loudness" formatted="false">"Output &amp; Loudness"</string>
-    <string name="player_playing_queue" formatted="false">"PLAYING QUEUE"</string>
+    <string name="player_playing_queue" formatted="false">"ወረፋ"</string>
     <string name="set_sync_status">"Playlists mirror to your account • synced %1$s"</string>
     <string name="set_karaoke_sub" formatted="false">"Real-time syllable sync &amp; karaoke highlight"</string>
     <string name="player_repeat_all" formatted="false">"Repeat all"</string>
