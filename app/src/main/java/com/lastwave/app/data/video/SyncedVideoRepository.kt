@@ -266,14 +266,8 @@ class SyncedVideoRepository @Inject constructor(
             // An explicit user choice is saved per song. Automatic matching must
             // return a verified OMV; falling back to the audio track ID silently
             // presents an audio upload as though it were the matched music video.
-            val targetVideoId = selectedVideoId?.takeIf { it.isNotBlank() }
-                ?: findOfficialVideoId(
-                    trackTitle = trackTitle,
-                    trackArtist = trackArtist,
-                    audioTrackVideoId = videoId,
-                    expectedDurationMs = expectedDurationMs,
-                )
-                ?: throw IllegalStateException("No verified music video found for $trackTitle — $trackArtist")
+            val targetVideoId = videoId?.takeIf { it.isNotBlank() }
+                ?: throw IllegalStateException("No video for this track")
 
             val now = System.currentTimeMillis()
             cache[targetVideoId]?.let { cached ->

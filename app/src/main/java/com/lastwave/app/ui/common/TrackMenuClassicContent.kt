@@ -260,21 +260,6 @@ internal fun ColumnScope.ClassicTrackMenuContent(
                         openTimer()
                     }
                 }
-                add { pos ->
-                    ClassicMenuActionRow(Icons.Rounded.Person, stringResource(R.string.menu_go_to_artist), position = pos, enabled = !dismissing) {
-                        val artist = t.artist.ifBlank { playable.artist }
-                        if (artist.isNotBlank()) artistAlbumViewModel.openArtist(artist)
-                        dismissMenu()
-                    }
-                }
-                add { pos ->
-                    ClassicMenuActionRow(Icons.Rounded.Album, stringResource(R.string.menu_go_to_album), position = pos, enabled = !dismissing) {
-                        val album = playable.album?.takeIf { it.isNotBlank() } ?: t.name
-                        val artist = t.artist.ifBlank { playable.artist }
-                        artistAlbumViewModel.openAlbum(album, artist)
-                        dismissMenu()
-                    }
-                }
                 if (onRefreshArtwork != null) {
                     add { pos -> ClassicMenuActionRow(Icons.Rounded.Refresh, stringResource(R.string.menu_refresh_artwork), position = pos, enabled = !dismissing) { onRefreshArtwork(); dismissMenu() } }
                 }
@@ -417,7 +402,6 @@ private fun ClassicQuickActionsRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        ClassicQuickActionCard(Icons.Rounded.Group, stringResource(R.string.menu_quick_jam), Modifier.weight(1f), enabled, onJam)
         ClassicQuickActionCard(Icons.Rounded.QueuePlayNext, stringResource(R.string.menu_quick_play_next), Modifier.weight(1f), enabled, onPlayNext)
         ClassicQuickActionCard(Icons.Rounded.PlaylistAdd, stringResource(R.string.menu_quick_add_playlist), Modifier.weight(1f), enabled, onAddToPlaylist)
     }

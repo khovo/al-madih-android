@@ -2519,7 +2519,7 @@ internal fun FullPlayer(
             target = TrackMenuTarget.Track(track.title, track.artist, ""),
             capabilities = TrackMenuCapabilities(
                 showDeleteScrobble = false,
-                showRecommendationExclusion = true,
+                showRecommendationExclusion = false,
                 showPlayAction = false,
             ),
             playableTrack = track,

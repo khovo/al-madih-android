@@ -174,6 +174,7 @@ class MusicPlayer @Inject constructor(
     internal val innerTube: InnerTubeMusicApi,
     internal val recommendationRepository: RecommendationRepository,
     internal val losslessMusicApi: LosslessMusicApi,
+    private val almadihCatalog: dagger.Lazy<com.lastwave.app.almadih.CatalogRepository>,
     private val jioSaavnService: JioSaavnService,
     internal val moduleDrmFactory: ModuleDrmFactory,
     internal val moduleManager: com.lastwave.app.data.plugin.ModuleManager,
@@ -3598,7 +3599,21 @@ class MusicPlayer @Inject constructor(
      * provider. If it is already the current song it carries on without a restart.
      */
     fun startMix(track: PlayableTrack) = onMain {
-        if (track.title.isNotEmpty()) return@onMain // Al-Madih: no mixes of unapproved audio.
+        // Al-Madih: a mix is this song followed by others from the approved list, never the radio.
+        val others = almadihCatalog.get().mixAfter(track)
+        if (others.isNotEmpty()) {
+            val playingIt = playerDelegate.isInitialized() &&
+                player.currentMediaItem?.toPlayableTrack()?.videoId == track.videoId
+            if (playingIt) {
+                clearQueueKeepCurrent()
+                playNext(others)
+                if (!player.playWhenReady) resume()
+            } else {
+                playQueue(listOf(track) + others, 0, sourceLabel = "${track.title} Mix", enableRadioContinuation = false)
+            }
+            return@onMain
+        }
+        if (track.title.isNotEmpty()) return@onMain
         if (zeroVolumePlaybackObserver.shouldBlockPlayAction()) return@onMain
         val label = "${track.title} Mix"
         val current = if (playerDelegate.isInitialized()) player.currentMediaItem?.toPlayableTrack() else null

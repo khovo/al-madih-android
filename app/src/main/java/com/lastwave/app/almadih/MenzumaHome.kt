@@ -29,14 +29,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Leaderboard
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -53,6 +57,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -80,6 +85,9 @@ import com.lastwave.app.ui.common.ExpressiveGroupTrackRow
 import com.lastwave.app.ui.common.ExpressiveHeader
 import com.lastwave.app.ui.common.GroupPosition
 import com.lastwave.app.ui.common.HeaderActionIcon
+import com.lastwave.app.ui.common.TrackContextMenuSheet
+import com.lastwave.app.ui.common.TrackMenuCapabilities
+import com.lastwave.app.ui.common.TrackMenuTarget
 import com.lastwave.app.ui.common.groupPositionFor
 import com.lastwave.app.ui.common.groupShape
 import com.lastwave.app.ui.feed.ExpressiveGreetingHeader
@@ -89,6 +97,9 @@ import com.lastwave.app.ui.feed.cards.ShelfSquareCard
 import com.lastwave.app.ui.player.LocalBottomNavSlot
 import com.lastwave.app.ui.player.LocalMiniPlayerScrollClearance
 import com.lastwave.app.ui.player.LocalMusicPlayer
+import com.lastwave.app.ui.settings.DownloadsScreen
+import com.lastwave.app.ui.settings.SettingsScreen
+import com.lastwave.app.ui.settings.StorageScreen
 import com.lastwave.app.ui.shell.FloatingNavBar
 import com.lastwave.app.ui.shell.FloatingNavDefaults
 import com.lastwave.app.ui.shell.MainTab
@@ -96,6 +107,8 @@ import com.lastwave.app.ui.stats.ListeningStatsScreen
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlin.random.Random
+
+private val LocalSongMenu = compositionLocalOf<(MenzumaTrack) -> Unit> { {} }
 
 /** The whole of Al-Madih, in LastWave's design: Feed, Stats and Library over a floating dock. */
 @Composable
@@ -106,6 +119,8 @@ fun MenzumaHome(viewModel: MenzumaViewModel = hiltViewModel(), books: BooksViewM
     var searching by rememberSaveable { mutableStateOf(false) }
     var actions by rememberSaveable { mutableStateOf(false) }
     var account by rememberSaveable { mutableStateOf(false) }
+    var page by rememberSaveable { mutableStateOf<String?>(null) }
+    var menu by remember { mutableStateOf<MenzumaTrack?>(null) }
     val update by viewModel.update.collectAsStateWithLifecycle()
     val opened by books.opened.collectAsStateWithLifecycle()
     val reading = opened as? BookResult.Read
@@ -125,7 +140,7 @@ fun MenzumaHome(viewModel: MenzumaViewModel = hiltViewModel(), books: BooksViewM
         }
     }
 
-    Dock(tab = tab, hidden = reading != null || searching, onSelect = { tab = it })
+    Dock(tab = tab, hidden = reading != null || searching || page != null, onSelect = { tab = it })
 
     if (reading != null) {
         BookReader(
@@ -138,10 +153,28 @@ fun MenzumaHome(viewModel: MenzumaViewModel = hiltViewModel(), books: BooksViewM
         return
     }
 
+    // LastWave's own pages, cut down to what works here.
+    if (page != null) {
+        BackHandler { page = if (page == "settings") null else "settings" }
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            when (page) {
+                "storage" -> StorageScreen(onBack = { page = "settings" }, onOpenDownloads = { page = "downloads" })
+                "downloads" -> DownloadsScreen(onBack = { page = "settings" })
+                else -> SettingsScreen(
+                    onBack = { page = null },
+                    onOpenStorage = { page = "storage" },
+                    onOpenDownloads = { page = "downloads" },
+                )
+            }
+        }
+        return
+    }
+
     BackHandler(enabled = searching || tab != MainTab.FEED) {
         if (searching) searching = false else tab = MainTab.FEED
     }
 
+    CompositionLocalProvider(LocalSongMenu provides { menu = it }) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         val refresh = { viewModel.refresh(); books.refresh() }
         when {
@@ -161,11 +194,15 @@ fun MenzumaHome(viewModel: MenzumaViewModel = hiltViewModel(), books: BooksViewM
                     HeaderActionIcon(Icons.Rounded.Refresh, "አድስ", onClick = refresh)
                 })
                 PrimaryTabRow(selectedTabIndex = section) {
-                    listOf("ተወዳጅ", "መጽሐፍት").forEachIndexed { index, title ->
+                    listOf("ተወዳጅ", "መጽሐፍት", "ማውረዶች").forEachIndexed { index, title ->
                         Tab(selected = section == index, onClick = { section = index }, text = { Text(title) })
                     }
                 }
-                if (section == 0) LibraryTab(viewModel) else BooksTab(books)
+                when (section) {
+                    0 -> LibraryTab(viewModel)
+                    1 -> BooksTab(books)
+                    else -> DownloadsScreen()
+                }
             }
             else -> Column {
                 ExpressiveHeader(title = APP_NAME, actions = {
@@ -181,6 +218,19 @@ fun MenzumaHome(viewModel: MenzumaViewModel = hiltViewModel(), books: BooksViewM
             }
         }
     }
+    }
+
+    menu?.let { track ->
+        TrackContextMenuSheet(
+            target = TrackMenuTarget.Track(track.title, APP_NAME, ""),
+            capabilities = TrackMenuCapabilities(showDeleteScrobble = false, showRecommendationExclusion = false),
+            playableTrack = track.toPlayable(),
+            playbackSourceLabel = APP_NAME,
+            onDismiss = { menu = null },
+            onPlayInLastWave = { viewModel.play(listOf(track), 0) },
+            canWatchVideo = false,
+        )
+    }
 
     if (actions) {
         QuickActions(
@@ -188,6 +238,7 @@ fun MenzumaHome(viewModel: MenzumaViewModel = hiltViewModel(), books: BooksViewM
             onAccount = { account = true },
             onRefresh = { viewModel.refresh(); books.refresh() },
             onStats = { tab = MainTab.STATS },
+            onSettings = { page = "settings" },
         )
     }
     if (account) AccountDialog(viewModel, onClose = { account = false })
@@ -303,7 +354,9 @@ private fun LazyListScope.shelf(title: String, tracks: List<MenzumaTrack>, viewM
     item(key = "shelf-$title") {
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             itemsIndexed(tracks, key = { _, t -> t.videoId }) { index, track ->
+                val openMenu = LocalSongMenu.current
                 ShelfSquareCard(
+                    onLongClick = { openMenu(track) },
                     title = track.title,
                     infoLine = clock(track.durationSeconds),
                     artworkUrl = "https://i.ytimg.com/vi/${track.videoId}/hqdefault.jpg",
@@ -317,7 +370,7 @@ private fun LazyListScope.shelf(title: String, tracks: List<MenzumaTrack>, viewM
 /** LastWave's account sheet, with the actions this app has. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun QuickActions(onDismiss: () -> Unit, onAccount: () -> Unit, onRefresh: () -> Unit, onStats: () -> Unit) {
+private fun QuickActions(onDismiss: () -> Unit, onAccount: () -> Unit, onRefresh: () -> Unit, onStats: () -> Unit, onSettings: () -> Unit) {
     val context = LocalContext.current
     val player = LocalMusicPlayer.current
     var castAvailable by remember(player) { mutableStateOf(player.isCastInitialized) }
@@ -328,6 +381,7 @@ private fun QuickActions(onDismiss: () -> Unit, onAccount: () -> Unit, onRefresh
             Action(GroupPosition.TOP, Icons.Rounded.AccountCircle, "መለያ", "በ Telegram ተወዳጆችዎን ያስቀምጡ") {
                 onDismiss(); onAccount()
             }
+            Action(GroupPosition.MIDDLE, Icons.Rounded.Settings, "ቅንብሮች", "ገጽታ፣ ድምፅ፣ ማከማቻ") { onDismiss(); onSettings() }
             Action(GroupPosition.MIDDLE, Icons.Rounded.Leaderboard, "ስታቲስቲክስ", "ያዳመጡት ማጠቃለያ") { onDismiss(); onStats() }
             Action(GroupPosition.MIDDLE, Icons.Rounded.Refresh, "አድስ", "አዲስ መንዙማና መጽሐፍት ፈልግ") { onDismiss(); onRefresh() }
             Action(GroupPosition.BOTTOM, Icons.Rounded.Cast, "Cast", "ወደ TV ወይም ድምፅ ማጉያ ላክ") {
@@ -438,6 +492,9 @@ private fun Search(viewModel: MenzumaViewModel) {
 private fun LibraryTab(viewModel: MenzumaViewModel) {
     val library by viewModel.library.collectAsStateWithLifecycle()
     var openId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var order by rememberSaveable { mutableIntStateOf(0) }
+    var naming by remember { mutableStateOf<String?>(null) }
+    var deleting by remember { mutableStateOf<SavedList?>(null) }
     val open = library.playlists.firstOrNull { it.id == openId }
     BackHandler(enabled = open != null) { openId = null }
 
@@ -445,28 +502,72 @@ private fun LibraryTab(viewModel: MenzumaViewModel) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { openId = null }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "ተመለስ") }
-                Text(open.title, style = MaterialTheme.typography.titleMedium)
+                Text(open.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                IconButton(onClick = { deleting = open }) { Icon(Icons.Rounded.Delete, "playlist ሰርዝ") }
             }
             TrackList(open.tracks) { viewModel.play(open.tracks, it) }
         }
-        return
-    }
-    if (library.favorites.isEmpty() && library.playlists.isEmpty()) {
-        Waiting(false, false, "ገና ተወዳጅ የለም። ሲያዳምጡ የልብ ምልክቱን ይንኩ።")
-        return
-    }
-    LazyColumn(contentPadding = bottomPadding()) {
-        items(library.playlists, key = { "list-${it.id}" }) { list ->
-            ListItem(
-                headlineContent = { Text(list.title) },
-                supportingContent = { Text("playlist · ${list.tracks.size}") },
-                colors = plain(),
-                modifier = Modifier.clickable { openId = list.id },
-            )
+    } else {
+        val favorites = remember(library.favorites, order) {
+            when (order) {
+                1 -> library.favorites.sortedBy { it.title }
+                2 -> library.favorites.sortedByDescending { it.durationSeconds }
+                else -> library.favorites
+            }
         }
-        itemsIndexed(library.favorites, key = { _, t -> t.videoId }) { index, track ->
-            TrackRow(track, groupPositionFor(index, library.favorites.size)) { viewModel.play(library.favorites, index) }
+        LazyColumn(contentPadding = bottomPadding()) {
+            item {
+                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(listOf("የቅርብ", "በስም", "በርዝመት").withIndex().toList()) { (index, label) ->
+                        FilterChip(selected = order == index, onClick = { order = index }, label = { Text(label) })
+                    }
+                    item { AssistChip(onClick = { naming = "" }, label = { Text("አዲስ playlist") }, leadingIcon = { Icon(Icons.Rounded.Add, null) }) }
+                }
+            }
+            items(library.playlists, key = { "list-${it.id}" }) { list ->
+                ListItem(
+                    headlineContent = { Text(list.title) },
+                    supportingContent = { Text("playlist · ${list.tracks.size}") },
+                    colors = plain(),
+                    modifier = Modifier.clickable { openId = list.id },
+                )
+            }
+            if (favorites.isEmpty()) {
+                item {
+                    Text(
+                        "ገና ተወዳጅ የለም። ሲያዳምጡ የልብ ምልክቱን ይንኩ።",
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(32.dp),
+                    )
+                }
+            }
+            itemsIndexed(favorites, key = { _, t -> t.videoId }) { index, track ->
+                TrackRow(track, groupPositionFor(index, favorites.size)) { viewModel.play(favorites, index) }
+            }
         }
+    }
+
+    naming?.let { name ->
+        AlertDialog(
+            onDismissRequest = { naming = null },
+            title = { Text("አዲስ playlist") },
+            text = { OutlinedTextField(value = name, onValueChange = { naming = it }, singleLine = true, placeholder = { Text("ስም") }) },
+            confirmButton = {
+                TextButton(enabled = name.isNotBlank(), onClick = { viewModel.createPlaylist(name); naming = null }) { Text("ፍጠር") }
+            },
+            dismissButton = { TextButton(onClick = { naming = null }) { Text("ተው") } },
+        )
+    }
+    deleting?.let { list ->
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text("playlist ይሰረዝ?") },
+            text = { Text(list.title) },
+            confirmButton = {
+                TextButton(onClick = { viewModel.deletePlaylist(list.id); openId = null; deleting = null }) { Text("ሰርዝ") }
+            },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text("ተው") } },
+        )
     }
 }
 
@@ -522,7 +623,9 @@ private fun TrackList(tracks: List<MenzumaTrack>, onPlay: (Int) -> Unit) {
 
 @Composable
 private fun TrackRow(track: MenzumaTrack, position: GroupPosition, onClick: () -> Unit) {
+    val openMenu = LocalSongMenu.current
     ExpressiveGroupTrackRow(
+        onLongClick = { openMenu(track) },
         title = track.title,
         subtitle = clock(track.durationSeconds),
         position = position,

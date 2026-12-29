@@ -465,6 +465,7 @@ class SyncedVideoViewModel @Inject constructor(
     }
 
     fun openVideoPicker(title: String, artist: String, videoId: String?, durationMs: Long?) {
+        if (title.isNotEmpty()) return // Al-Madih: no searching for other videos.
         videoSearchJob?.cancel()
         val request = VideoPickerRequest(title, artist, videoId, durationMs)
         videoPickerRequest = request

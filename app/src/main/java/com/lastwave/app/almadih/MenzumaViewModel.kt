@@ -95,6 +95,14 @@ class MenzumaViewModel @Inject constructor(
 
     fun signOut() = account.signOut()
 
+    fun createPlaylist(name: String) {
+        viewModelScope.launch { runCatching { playlists.createCustom(name) } }
+    }
+
+    fun deletePlaylist(id: Long) {
+        viewModelScope.launch { runCatching { playlists.delete(id) } }
+    }
+
     fun dismissUpdate() {
         _update.value = null
     }

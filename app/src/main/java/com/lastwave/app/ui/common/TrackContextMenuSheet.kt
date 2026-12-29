@@ -318,9 +318,7 @@ fun TrackContextMenuSheet(
 
     LaunchedEffect(target, playableTrack?.mediaType) {
         if (target is TrackMenuTarget.Track && playableTrack?.mediaType != com.lastwave.app.playback.MediaType.PODCAST_EPISODE) {
-            resolvingGenre = true
-            resolvedGenre = runCatching { genreResolverViewModel.resolve(target.name, target.artist) }.getOrNull()
-            resolvingGenre = false
+            // Al-Madih: no genre lookups; a genre page would list other music.
         }
     }
 

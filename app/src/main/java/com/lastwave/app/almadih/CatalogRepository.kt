@@ -1,6 +1,7 @@
 package com.lastwave.app.almadih
 
 import android.content.Context
+import com.lastwave.app.playback.PlayableTrack
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,6 +33,9 @@ class CatalogRepository @Inject constructor(
     private val _state = MutableStateFlow(CatalogState())
     val state = _state.asStateFlow()
     private val mutex = Mutex()
+
+    fun mixAfter(track: PlayableTrack): List<PlayableTrack> =
+        _state.value.catalog.tracks.filter { it.videoId != track.videoId }.shuffled().take(100).map { it.toPlayable() }
 
     suspend fun refresh() = mutex.withLock {
         _state.update { it.copy(loading = true, failed = false) }

@@ -255,21 +255,6 @@ internal fun ColumnScope.RedesignedTrackMenuContent(
                     }
 
                     // Go to Artist | Go to Album
-                    add {
-                        MenuActionRow(Icons.Rounded.Person, stringResource(R.string.menu_go_to_artist), enabled = !dismissing) {
-                            val artist = t.artist.ifBlank { playable.artist }
-                            if (artist.isNotBlank()) artistAlbumViewModel.openArtist(artist)
-                            dismissMenu()
-                        }
-                    }
-                    add {
-                        MenuActionRow(Icons.Rounded.Album, stringResource(R.string.menu_go_to_album), enabled = !dismissing) {
-                            val album = playable.album?.takeIf { it.isNotBlank() } ?: t.name
-                            val artist = t.artist.ifBlank { playable.artist }
-                            artistAlbumViewModel.openAlbum(album, artist)
-                            dismissMenu()
-                        }
-                    }
 
                     if (isSong && canWatchVideo) {
                         add {
@@ -403,7 +388,6 @@ private fun QuickActionsRow(
     onAddToPlaylist: () -> Unit,
 ) {
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        QuickActionCard(Icons.Rounded.Group, stringResource(R.string.menu_quick_jam), Modifier.weight(1f), enabled, onJam)
         QuickActionCard(Icons.Rounded.QueuePlayNext, stringResource(R.string.menu_quick_play_next), Modifier.weight(1f), enabled, onPlayNext)
         QuickActionCard(Icons.Rounded.PlaylistAdd, stringResource(R.string.menu_quick_add_playlist), Modifier.weight(1f), enabled, onAddToPlaylist)
     }
