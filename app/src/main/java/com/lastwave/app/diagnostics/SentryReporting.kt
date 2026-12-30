@@ -25,7 +25,7 @@ import io.sentry.protocol.Mechanism
 object SentryReporting {
     private const val PREFS = "sentry_reporting"
     private const val KEY_ENABLED = "enabled"
-    const val AUDIO_LOG_PREFIX = "LastWaveAudio "
+    const val AUDIO_LOG_PREFIX = "Al-MadihAudio "
 
     fun isEnabled(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ENABLED, true)

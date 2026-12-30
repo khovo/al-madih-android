@@ -286,12 +286,12 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         val powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager
         playbackWakeLock = powerManager?.newWakeLock(
             PowerManager.PARTIAL_WAKE_LOCK,
-            "LastWave:PlaybackWakeLock",
+            "Al-Madih:PlaybackWakeLock",
         )?.apply { setReferenceCounted(false) }
 
         createNotificationChannel()
         runCatching {
-            val session = MediaSessionCompat(this, "LastWavePlayer").apply {
+            val session = MediaSessionCompat(this, "Al-MadihPlayer").apply {
                 setFlags(
                     MediaSessionCompat.FLAG_HANDLES_MEDIA_BUTTONS or
                         MediaSessionCompat.FLAG_HANDLES_TRANSPORT_CONTROLS,
@@ -662,7 +662,7 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
                                 .build(),
                             MediaBrowserCompat.MediaItem.FLAG_PLAYABLE,
                         )
-                    }.let { OriginOsMusicCard.singlePage(it, "Nothing playing", "Play something in LastWave") }
+                    }.let { OriginOsMusicCard.singlePage(it, "Nothing playing", "Play something in Al-Madih") }
                     OriginOsMusicCard.LIST_FAVORITE -> OriginOsMusicCard.singlePage(
                         withContext(Dispatchers.IO) {
                             androidAutoLibrary.loadChildren(AndroidAutoMediaLibrary.PLAYLISTS_ID, state)
@@ -675,7 +675,7 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
                             androidAutoLibrary.loadChildren(AndroidAutoMediaLibrary.DOWNLOADS_ID, state)
                         },
                         "No downloads",
-                        "Music downloaded in LastWave shows here",
+                        "Music downloaded in Al-Madih shows here",
                     )
                 }
             }.onFailure { error ->
@@ -1026,7 +1026,7 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         private var backgroundWarningShown = false
         private val activeServiceGen = java.util.concurrent.atomic.AtomicLong(0L)
         private val legacyBroadcastExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { runnable ->
-            Thread(runnable, "LastWave-LegacyBroadcast").apply { isDaemon = true }
+            Thread(runnable, "Al-Madih-LegacyBroadcast").apply { isDaemon = true }
         }
         const val WAKELOCK_RELEASE_GRACE_MS = 10_000L
         // Expanded RemoteViews content needs ~117dp (brand + title + artist +

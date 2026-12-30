@@ -236,7 +236,7 @@ class MusicPlayer @Inject constructor(
     private val streamResolutionWakeLock by lazy {
         (appContext.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.newWakeLock(
             PowerManager.PARTIAL_WAKE_LOCK,
-            "LastWave:StreamResolutionWakeLock",
+            "Al-Madih:StreamResolutionWakeLock",
         )?.apply { setReferenceCounted(false) }
     }
     internal val extractorsFactory: ExtractorsFactory by lazy {
@@ -1222,7 +1222,7 @@ class MusicPlayer @Inject constructor(
                     }
                 }
             android.util.Log.i(
-                "LastWaveDecode",
+                "Al-MadihDecode",
                 "track='${_state.value.current?.title}' audioFormats=${audioFormats.joinToString().ifBlank { "none" }}",
             )
         }
@@ -2993,7 +2993,7 @@ class MusicPlayer @Inject constructor(
 
     fun play(
         track: PlayableTrack,
-        sourceLabel: String = "LastWave",
+        sourceLabel: String = "Al-Madih",
         startRadio: Boolean = true,
         startPositionMs: Long = 0L,
         playWhenReady: Boolean = true,
@@ -3031,7 +3031,7 @@ class MusicPlayer @Inject constructor(
     fun playQueue(
         tracks: List<PlayableTrack>,
         startIndex: Int = 0,
-        sourceLabel: String = "LastWave",
+        sourceLabel: String = "Al-Madih",
         startShuffled: Boolean = false,
         enableRadioContinuation: Boolean = false,
     ) {
@@ -3098,7 +3098,7 @@ class MusicPlayer @Inject constructor(
         tracks: List<PlayableTrack>,
         startIndex: Int,
         endlessDiscover: Boolean,
-        sourceLabel: String = if (endlessDiscover) "Discover" else "LastWave",
+        sourceLabel: String = if (endlessDiscover) "Discover" else "Al-Madih",
         startShuffled: Boolean = false,
         enableRadioContinuation: Boolean = false,
         preserveQueueOrder: Boolean = false,
@@ -6882,7 +6882,7 @@ class MusicPlayer @Inject constructor(
         val downloadFolder = runCatching {
             com.lastwave.app.data.local.sanitizeDownloadFolderName(settingsPreferences.settings.first().downloadFolder)
         }.getOrDefault(com.lastwave.app.data.local.DEFAULT_DOWNLOAD_FOLDER)
-        val downloadDirs = listOf(downloadFolder, com.lastwave.app.data.local.DEFAULT_DOWNLOAD_FOLDER)
+        val downloadDirs = listOf(downloadFolder, com.lastwave.app.data.local.DEFAULT_DOWNLOAD_FOLDER, "LastWave")
             .distinct()
             .map { File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), it) }
         val appMusicDir = appContext.getExternalFilesDir(Environment.DIRECTORY_MUSIC)
@@ -8822,7 +8822,7 @@ class MusicPlayer @Inject constructor(
             } finally {
                 trace.finish(switchOutcome)?.let { report ->
                     val line = report.logLine()
-                    android.util.Log.i("LastWaveSwitch", line)
+                    android.util.Log.i("Al-MadihSwitch", line)
                     PlaybackDiagnostics.event("QualitySwitch", line)
                 }
                 // Only its own: a newer switch may already be showing.
@@ -9274,7 +9274,7 @@ class MusicPlayer @Inject constructor(
                 onComplete = {
                     if (hotSwapFade === fade) hotSwapFade = null
                     android.util.Log.i(
-                        "LastWaveSwitch",
+                        "Al-MadihSwitch",
                         "fadeMs=${SystemClock.elapsedRealtime() - fadeStartedAtMs} track='${track.title.take(48)}'",
                     )
                 },

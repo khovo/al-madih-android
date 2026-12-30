@@ -478,7 +478,7 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
     }
 
     private companion object {
-        const val STARTUP_TAG = "LastWaveStartup"
+        const val STARTUP_TAG = "Al-MadihStartup"
         @Volatile
         var hasPromptedAudioThisSession = false
     }

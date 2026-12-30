@@ -40,8 +40,8 @@ class FileExportHelper @Inject constructor(
         private const val PUBLIC_EXPORT_SUBDIR = "Al-Madih"
         private const val PUBLIC_BACKUP_SUBDIR = "Al-Madih/Backups"
         private const val PUBLIC_PLAYLIST_SUBDIR = "Al-Madih/Playlists"
-        private const val PLAYLIST_MIRROR_FILENAME = "lastwave-playlists.json"
-        private const val PLAYLIST_RECOVERY_FILENAME = "lastwave-playlists-recovery.json"
+        private const val PLAYLIST_MIRROR_FILENAME = "al-madih-playlists.json"
+        private const val PLAYLIST_RECOVERY_FILENAME = "al-madih-playlists-recovery.json"
         private const val MIRROR_PREFS = "playlist_file_mirror"
         private const val PRIVATE_MIRROR_DIR = "playlist-mirror"
         private const val MIRROR_URI_KEY = "persisted_uri"
@@ -153,7 +153,7 @@ class FileExportHelper @Inject constructor(
     fun shareFile(filename: String, content: String, mimeType: String) {
         // Diagnostics reports carry a timestamp in the name, so each share left a new
         // file in Documents forever. Drop old ones; the share sheet has long since read them.
-        documentsDir().listFiles { f -> f.name.startsWith("lastwave-diagnostics-") && f.lastModified() < System.currentTimeMillis() - 24 * 60 * 60 * 1000L }
+        documentsDir().listFiles { f -> (f.name.startsWith("al-madih-diagnostics-") || f.name.startsWith("lastwave-diagnostics-")) && f.lastModified() < System.currentTimeMillis() - 24 * 60 * 60 * 1000L }
             ?.forEach { it.delete() }
         val file = saveToDocuments(filename, content)
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.provider", file)
@@ -360,7 +360,10 @@ class FileExportHelper @Inject constructor(
     }
 
     private fun readPrivateMirror(filename: String): String? =
-        File(File(context.filesDir, PRIVATE_MIRROR_DIR), filename).takeIf { it.isFile }?.readText()
+        // The copy an earlier version wrote is read until a new one exists.
+        listOf(filename, filename.replace("al-madih-", "lastwave-"))
+            .map { File(File(context.filesDir, PRIVATE_MIRROR_DIR), it) }
+            .firstOrNull { it.isFile }?.readText()
 
     /** Explicit user action only (Export backup): copies the playlist library to Download/LastWave. */
     suspend fun writePublicPlaylistMirrorToDownloads(content: String): Result<Unit> = withContext(Dispatchers.IO) {

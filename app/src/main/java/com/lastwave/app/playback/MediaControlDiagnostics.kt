@@ -20,7 +20,7 @@ object MediaControlDiagnostics {
         runCatching {
             // The release journal survives logcat rotation without enabling verbose logging.
             PlaybackDiagnostics.event("Controls", message)
-            AppLog.i("LastWaveControls", message)
+            AppLog.i("Al-MadihControls", message)
         }
     }
 

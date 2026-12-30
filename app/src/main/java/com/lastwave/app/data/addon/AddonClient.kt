@@ -157,7 +157,7 @@ class AddonClient(
         try {
             send(url).let { res ->
                 lastStatus = res.code
-                Log.i("LastWaveAddonHttp", "operation=manifest elapsedMs=${res.elapsedMs} cache=${res.cacheState ?: "UNKNOWN"} timings=${res.timingMs}")
+                Log.i("Al-MadihAddonHttp", "operation=manifest elapsedMs=${res.elapsedMs} cache=${res.cacheState ?: "UNKNOWN"} timings=${res.timingMs}")
                 if (!res.isSuccessful) {
                     return@withContext Result.failure(Exception("Manifest request failed (HTTP ${res.code})"))
                 }
@@ -214,7 +214,7 @@ class AddonClient(
                 if (!warmTarget.isNullOrBlank()) header("X-LW-Warm-Target", warmTarget)
             }.let { res ->
                 lastStatus = res.code
-                Log.i("LastWaveAddonHttp", "operation=search elapsedMs=${res.elapsedMs} cache=${res.cacheState ?: "UNKNOWN"} timings=${res.timingMs}")
+                Log.i("Al-MadihAddonHttp", "operation=search elapsedMs=${res.elapsedMs} cache=${res.cacheState ?: "UNKNOWN"} timings=${res.timingMs}")
                 if (!res.isSuccessful) {
                     return Result.failure(Exception("Search failed (HTTP ${res.code})"))
                 }
@@ -282,7 +282,7 @@ class AddonClient(
         try {
             // A 429 here means "no quota today"; waiting will not change that.
             send(url, retryBusy = false).let { res ->
-                Log.i("LastWaveAddonHttp", "operation=prewarm elapsedMs=${res.elapsedMs} status=${res.code}")
+                Log.i("Al-MadihAddonHttp", "operation=prewarm elapsedMs=${res.elapsedMs} status=${res.code}")
                 res.code == 202
             }
         } catch (e: CancellationException) {
@@ -322,7 +322,7 @@ class AddonClient(
                     header("User-Agent", "LastWave-Downloader/1.0")
                 }
             }.let { res ->
-                Log.i("LastWaveAddonHttp", "operation=stream elapsedMs=${res.elapsedMs} cache=${res.cacheState ?: "UNKNOWN"} timings=${res.timingMs}")
+                Log.i("Al-MadihAddonHttp", "operation=stream elapsedMs=${res.elapsedMs} cache=${res.cacheState ?: "UNKNOWN"} timings=${res.timingMs}")
                 if (!res.isSuccessful) {
                     return Result.failure(Exception("Stream failed (HTTP ${res.code})"))
                 }

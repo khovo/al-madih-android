@@ -20,7 +20,7 @@ import java.util.concurrent.atomic.AtomicLong
  * debuggable builds so production logging remains clean and lightweight.
  */
 object PlaybackDiagnostics {
-    private const val TAG = "LastWaveAudio"
+    private const val TAG = "Al-MadihAudio"
     private const val MAX_EVENTS = 1200
     private const val MAX_MESSAGE_LENGTH = 320
 

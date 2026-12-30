@@ -54,7 +54,7 @@ class MusicHapticsController @Inject constructor(
     @Volatile private var hapticThreadStarted = false
     @Volatile private var hapticThread: HandlerThread? = null
     private val hapticHandler: Handler by lazy {
-        val thread = HandlerThread("LastWave-MusicHaptics", Thread.NORM_PRIORITY).apply { start() }
+        val thread = HandlerThread("Al-Madih-MusicHaptics", Thread.NORM_PRIORITY).apply { start() }
         hapticThread = thread
         hapticThreadStarted = true
         Handler(thread.looper)

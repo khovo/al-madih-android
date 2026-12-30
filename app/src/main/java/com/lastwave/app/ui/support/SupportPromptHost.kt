@@ -62,11 +62,18 @@ internal data class SupportPromptUiState(
 
 internal val LocalSupportPrompt = staticCompositionLocalOf<SupportPromptUiState?> { null }
 
+private const val SUPPORT_PROMPT_ENABLED = false
+
 @Composable
 internal fun SupportPromptHost(
     artworkVisible: Boolean,
     content: @Composable () -> Unit,
 ) {
+    // Al-Madih asks for no stars or support, so the prompt is never shown.
+    if (!SUPPORT_PROMPT_ENABLED) {
+        content()
+        return
+    }
     val viewModel: SupportPromptViewModel = hiltViewModel()
     val controller = viewModel.controller
     val session by controller.session.collectAsStateWithLifecycle()
