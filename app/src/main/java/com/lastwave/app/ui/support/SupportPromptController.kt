@@ -112,6 +112,7 @@ internal class SupportPromptController @Inject constructor(
     }
 
     fun action(action: SupportPromptAction) {
+        _session.value = null
         launchSafely { mutex.withLock { preferences.recordAction(action, System.currentTimeMillis()) } }
     }
 

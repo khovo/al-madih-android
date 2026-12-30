@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="support_title">"አል-ማዲህን ይደግፉ"</string>
+    <string name="support_eyebrow">"አል-ማዲህን ወደዱት?"</string>
+    <string name="support_expand_short">"ይመልከቱ"</string>
+    <string name="support_opt_out">"ዳግም አታሳይ"</string>
+    <string name="support_close">"ዝጋ"</string>
+    <plurals name="support_close_countdown">
+        <item quantity="one">"ከ %1$d ሰከንድ በኋላ መዝጋት ይቻላል"</item>
+        <item quantity="other">"ከ %1$d ሰከንድ በኋላ መዝጋት ይቻላል"</item>
+    </plurals>
+</resources>

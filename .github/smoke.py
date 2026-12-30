@@ -68,6 +68,11 @@ time.sleep(25)
 if PACKAGE not in screen():
     adb("shell", "input", "keyevent", "BACK")
     time.sleep(3)
+shot("0-first-start")
+alive("first start")
+# A new install starts in English; the rest of the walk is in Amharic.
+adb("shell", "cmd", "locale", "set-app-locales", PACKAGE, "--locales", "am")
+time.sleep(10)
 shot("1-home")
 alive("home")
 if first_row():
@@ -162,6 +167,11 @@ for number, label in enumerate(["ገጽታ", "ድምፅ", "ማከማቻና ም�
     if tap(label, wait=5):
         shot(f"13-settings-{number}")
         alive(f"settings page {number}")
+        if label == "ድምፅ":
+            for part in range(1, 4):
+                adb("shell", "input", "swipe", "160", "500", "160", "150", "600")
+                time.sleep(2)
+                shot(f"13-audio-more-{part}")
         adb("shell", "input", "keyevent", "BACK")
         time.sleep(3)
 alive("settings")

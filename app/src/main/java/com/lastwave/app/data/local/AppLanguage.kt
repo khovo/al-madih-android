@@ -55,9 +55,12 @@ enum class AppLanguage(val tag: String) {
          * - unsupported (e.g. Traditional Chinese, Hebrew) -> SYSTEM rather
          *   than showing the wrong script to the reader
          */
-        // Al-Madih: Amharic unless English was chosen.
+        // Al-Madih: English unless Amharic was chosen.
         fun fromTag(raw: String?): AppLanguage =
-            if (raw?.trim()?.lowercase()?.startsWith("en") == true) ENGLISH else AMHARIC
+            if (raw?.trim()?.lowercase()?.startsWith("am") == true) AMHARIC else ENGLISH
+
+        /** What an install that has no stored choice starts with. */
+        fun firstChoice(updatedInstall: Boolean): AppLanguage = if (updatedInstall) AMHARIC else ENGLISH
     }
 }
 

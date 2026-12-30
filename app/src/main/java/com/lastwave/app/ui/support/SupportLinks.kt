@@ -4,6 +4,9 @@ import androidx.annotation.StringRes
 import com.lastwave.app.R
 
 internal object SupportLinks {
+    /** Al-Madih's Telegram channel, the one the bot asks people to join. */
+    const val CHANNEL_URL = "https://t.me/AddisIntel"
+
     const val GITHUB_REPO_URL = "https://github.com/Clash-Projects/LastWave-Native"
     const val BUY_ME_A_COFFEE_URL = "https://buymeacoffee.com/ajisth"
 

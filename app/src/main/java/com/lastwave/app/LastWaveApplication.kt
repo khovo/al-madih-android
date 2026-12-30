@@ -52,6 +52,7 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
     override fun attachBaseContext(base: Context) {
         // Pin the selected locale before any component (providers, services,
         // widgets) can load resources with the wrong configuration.
+        com.lastwave.app.util.AppLocaleManager.rememberFirstChoice(base)
         super.attachBaseContext(com.lastwave.app.util.AppLocaleManager.wrap(base))
         // Content providers (including AndroidX startup/profile components)
         // are created before Application.onCreate(). Install diagnostics here

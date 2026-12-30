@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -62,18 +63,11 @@ internal data class SupportPromptUiState(
 
 internal val LocalSupportPrompt = staticCompositionLocalOf<SupportPromptUiState?> { null }
 
-private const val SUPPORT_PROMPT_ENABLED = false
-
 @Composable
 internal fun SupportPromptHost(
     artworkVisible: Boolean,
     content: @Composable () -> Unit,
 ) {
-    // Al-Madih asks for no stars or support, so the prompt is never shown.
-    if (!SUPPORT_PROMPT_ENABLED) {
-        content()
-        return
-    }
     val viewModel: SupportPromptViewModel = hiltViewModel()
     val controller = viewModel.controller
     val session by controller.session.collectAsStateWithLifecycle()
@@ -112,12 +106,12 @@ internal fun SupportPromptHost(
     var lastPrompt by remember { mutableStateOf<SupportPromptUiState?>(null) }
     SideEffect { if (prompt != null) lastPrompt = prompt }
     val displayed = prompt ?: lastPrompt
-    var expanded by rememberSaveable(displayed?.session?.shownAtElapsedMs) { mutableStateOf(false) }
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
+    val uriHandler = LocalUriHandler.current
     CompositionLocalProvider(LocalSupportPrompt provides prompt) {
         Box(Modifier.fillMaxSize()) {
             content()
-            BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp)) {
+            Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp)) {
                 AnimatedVisibility(
                     visible = prompt != null && !artworkVisible,
                     modifier = Modifier.align(Alignment.CenterEnd),
@@ -125,39 +119,22 @@ internal fun SupportPromptHost(
                     exit = slideOutHorizontally(ExpressiveMotion.spatialDefault()) { it * direction } + fadeOut(),
                 ) {
                     if (displayed != null) {
-                        AnimatedContent(
-                            targetState = expanded,
-                            transitionSpec = {
-                                (fadeIn(ExpressiveMotion.effectsDefault()) + scaleIn(ExpressiveMotion.spatialDefault(), initialScale = 0.94f)) togetherWith
-                                    (fadeOut(ExpressiveMotion.effectsFast()) + scaleOut(ExpressiveMotion.spatialDefault(), targetScale = 0.94f))
+                        SupportCompactCard(
+                            shownAtElapsedMs = displayed.session.shownAtElapsedMs,
+                            onExpand = {
+                                displayed.onAction(SupportPromptAction.STAR)
+                                runCatching { uriHandler.openUri(SupportLinks.CHANNEL_URL) }
                             },
-                            label = "supportExpand",
-                        ) { showContent ->
-                            if (showContent) {
-                                SupportCard(
-                                    shownAtElapsedMs = displayed.session.shownAtElapsedMs,
-                                    onDismiss = displayed.onDismiss,
-                                    onOptOut = displayed.onOptOut,
-                                    onAction = displayed.onAction,
-                                    modifier = Modifier.widthIn(max = 400.dp).fillMaxWidth()
-                                        .heightIn(max = minOf(maxHeight, 420.dp)).fillMaxHeight(),
-                                )
-                            } else {
-                                SupportCompactCard(
-                                    shownAtElapsedMs = displayed.session.shownAtElapsedMs,
-                                    onExpand = { expanded = true },
-                                    onDismiss = displayed.onDismiss,
-                                    onOptOut = displayed.onOptOut,
-                                    modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth(),
-                                )
-                            }
-                        }
+                            onDismiss = displayed.onDismiss,
+                            onOptOut = displayed.onOptOut,
+                            modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth(),
+                        )
                     }
                 }
             }
         }
     }
-    BackHandler(enabled = session != null && !artworkVisible && !expanded) { controller.dismiss() }
+    BackHandler(enabled = session != null && !artworkVisible) { controller.dismiss() }
 }
 
 @Composable
@@ -166,31 +143,5 @@ internal fun SupportPromptArtwork(
     accent: Color = MaterialTheme.colorScheme.primary,
     content: @Composable () -> Unit,
 ) {
-    val prompt = LocalSupportPrompt.current?.takeIf { it.artworkVisible }
-    AnimatedContent(
-        targetState = prompt,
-        modifier = modifier,
-        contentKey = { it != null },
-        transitionSpec = {
-            (fadeIn(ExpressiveMotion.effectsDefault()) + scaleIn(ExpressiveMotion.spatialDefault(), initialScale = 0.94f)) togetherWith
-                (fadeOut(ExpressiveMotion.effectsFast()) + scaleOut(ExpressiveMotion.spatialDefault(), targetScale = 0.94f))
-        },
-        label = "supportArtworkSwap",
-    ) { displayed ->
-        if (displayed == null) {
-            content()
-        } else {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                SupportCard(
-                    shownAtElapsedMs = displayed.session.shownAtElapsedMs,
-                    onDismiss = displayed.onDismiss,
-                    onOptOut = displayed.onOptOut,
-                    onAction = displayed.onAction,
-                    accent = accent,
-                    modifier = Modifier.widthIn(max = 400.dp).fillMaxWidth()
-                        .heightIn(max = 400.dp).fillMaxHeight(),
-                )
-            }
-        }
-    }
+    Box(modifier, contentAlignment = Alignment.Center) { content() }
 }

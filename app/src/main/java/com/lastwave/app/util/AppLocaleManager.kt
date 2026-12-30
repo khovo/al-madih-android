@@ -85,9 +85,8 @@ class AppLocaleManager @Inject constructor(
     private suspend fun adoptSystemLocaleIfNeeded() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
         try {
-            val frameworkTag = withContext(Dispatchers.IO) { readFrameworkTag(appContext) }
-            // Empty framework list means "system" — adopt that too, so a
-            // system-side reset is reflected instead of sticking.
+            // An empty framework list is no choice: keep the one stored here.
+            val frameworkTag = withContext(Dispatchers.IO) { readFrameworkTag(appContext) } ?: return
             val adopted = AppLanguage.fromTag(frameworkTag)
             val current = AppLanguage.fromTag(settingsPreferences.readLanguageTagSync())
             if (adopted != current) {
@@ -140,6 +139,20 @@ class AppLocaleManager @Inject constructor(
             val frameworkTag = readFrameworkTag(context)
             if (!frameworkTag.isNullOrBlank()) return AppLanguage.fromTag(frameworkTag).tag
             return readTagSync(context)
+        }
+
+        /**
+         * Stores a choice once. Versions up to 2.0.5 showed Amharic without storing it,
+         * so someone updating from one of them keeps Amharic.
+         */
+        fun rememberFirstChoice(context: Context) {
+            runCatching {
+                val prefs = context.getSharedPreferences(AppLanguage.SYNC_FILE, Context.MODE_PRIVATE)
+                if (prefs.contains(AppLanguage.SYNC_KEY)) return
+                val info = context.packageManager.getPackageInfo(context.packageName, 0)
+                val choice = AppLanguage.firstChoice(info.lastUpdateTime > info.firstInstallTime)
+                prefs.edit().putString(AppLanguage.SYNC_KEY, choice.tag).commit()
+            }
         }
 
         /** Pin the effective locale onto a base context. Never throws. */
