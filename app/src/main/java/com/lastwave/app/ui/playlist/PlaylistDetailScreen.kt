@@ -17,7 +17,8 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -88,6 +89,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -106,7 +108,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -149,6 +154,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import javax.inject.Inject
+import kotlin.math.abs
 
 enum class PlaylistTrackSort(val labelRes: Int) {
     CUSTOM(R.string.pd_sort_custom),
@@ -310,24 +316,12 @@ fun PlaylistDetailScreen(
             newestFirst = isLikedPlaylist,
         )
     }
-    val displayTracks = remember(playlist.tracks, displayTrackIndices) {
-        displayTrackIndices.map { playlist.tracks[it] }
-    }
-
     val listState = rememberLazyListState()
-
     val dragScope = rememberCoroutineScope()
-    var draggingIndex by remember(playlistId) { mutableIntStateOf(-1) }
-    var dragOffsetY by remember(playlistId) { mutableFloatStateOf(0f) }
-    // Single throttled edge auto-scroll job. The old code launched a fresh
-    // `dragScope.launch { scrollBy() }` on EVERY drag callback inside the edge
-    // zone — dozens of concurrent scrollBy() mutators racing layoutInfo reads
-    // and moveTrack() recompositions, which kills the app at the viewport edge.
-    var edgeScrollJob by remember(playlistId) { mutableStateOf<kotlinx.coroutines.Job?>(null) }
-    fun cancelEdgeScroll() {
-        edgeScrollJob?.cancel()
-        edgeScrollJob = null
-    }
+    val handles = remember(playlistId) { mutableMapOf<String, LayoutCoordinates>() }
+    val listCoordinates = remember(playlistId) { arrayOfNulls<LayoutCoordinates>(1) }
+    var drag by remember(playlistId) { mutableStateOf<PlaylistDrag?>(null) }
+    var dragTop by remember(playlistId) { mutableFloatStateOf(0f) }
     // Permanent reorder only makes sense on the stored order: Custom (ascending)
     // on a local playlist with the lock opened.
     val reorderEnabled = !isReorderLocked &&
@@ -336,45 +330,40 @@ fun PlaylistDetailScreen(
         currentSort == PlaylistTrackSort.CUSTOM &&
         sortAscending &&
         searchQuery.isBlank()
-    // Stable content keys aligned to the DISPLAYED order (not playlist.tracks
-    // order) so animateItem() never sees duplicate or shifting keys at the
-    // scroll edge. The old code built keys from playlist.tracks but consumed
-    // them by displayTracks index — reversed/sorted lists then reused the
-    // wrong key per row, which crashes Lazy layout ("key was already used" /
-    // anchor out of bounds) on fast edge flings. Duplicates get occurrence
-    // suffixes; album disambiguates same name+artist across releases.
-    val displayKeys = remember(displayTracks) {
-        val counts = mutableMapOf<String, Int>()
-        displayTracks.map { track ->
-            val base = if (track.url.isNotBlank()) {
-                "url:${track.url}"
-            } else {
-                "t:${track.name.lowercase()}|${track.artist.lowercase()}|${track.album?.lowercase().orEmpty()}"
-            }
-            val n = counts.getOrDefault(base, 0)
-            counts[base] = n + 1
-            "$base#$n"
-        }
+    val trackKeys = remember(playlist.tracks) { playlistTrackKeys(playlist.tracks) }
+    val currentTracks by rememberUpdatedState(playlist.tracks)
+    val canReorderNow by rememberUpdatedState(reorderEnabled)
+    val currentKeys by rememberUpdatedState(trackKeys)
+    val currentHaptic by rememberUpdatedState(haptic)
+    val currentViewModel by rememberUpdatedState(viewModel)
+    val activeDrag = drag?.takeIf { reorderEnabled && it.tracks == playlist.tracks }
+    val displayTrackIndices = activeDrag?.order ?: sortedTrackIndices
+    val displayTracks = remember(playlist.tracks, displayTrackIndices) {
+        displayTrackIndices.map { playlist.tracks[it] }
     }
+    val displayKeys = remember(trackKeys, displayTrackIndices) { displayTrackIndices.map { trackKeys[it] } }
+
+    fun moveDraggedRow() {
+        val held = drag?.takeIf { canReorderNow && it.tracks == currentTracks } ?: return
+        val rows = listState.layoutInfo.visibleItemsInfo.mapNotNull { info ->
+            if (info.contentType != "playlist_track") return@mapNotNull null
+            val position = info.index - held.firstTrackSlot
+            // Wait for layout to catch up before applying another move to these slots.
+            if (held.order.getOrNull(position)?.let(currentKeys::getOrNull) != info.key) return@mapNotNull null
+            PlaylistDragSlot(position, info.offset + info.size / 2f)
+        }
+        val target = playlistDragTarget(held.target, dragTop + held.rowHeight / 2f, rows) ?: return
+        // Don't let the lazy list follow its first visible key when that key moves.
+        listState.requestScrollToItem(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset)
+        drag = held.moveTo(target)
+        currentHaptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+    }
+
     // "Play" starts the first displayed row (sort/filter applied): warm the
     // opening rows while the user looks. Local files are skipped downstream.
     val openingKeys = displayKeys.take(6)
     LaunchedEffect(openingKeys) {
         musicPlayer.warmLikelyPlays(displayTracks.take(6).map(GeneratedTrack::toPlayableTrack))
-    }
-    LaunchedEffect(playlist.tracks.size, displayTracks.size, reorderEnabled) {
-        if (!reorderEnabled || draggingIndex < 0 || draggingIndex >= displayTracks.size) {
-            cancelEdgeScroll()
-            draggingIndex = -1
-            dragOffsetY = 0f
-        }
-    }
-    val scrollOffset by remember {
-        derivedStateOf {
-            if (listState.firstVisibleItemIndex == 0) {
-                listState.firstVisibleItemScrollOffset.toFloat()
-            } else 600f
-        }
     }
     val showScrolledHeader by remember {
         derivedStateOf {
@@ -435,7 +424,71 @@ fun PlaylistDetailScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .adaptiveContentWidth(maxWidth = 860.dp)
-                .align(Alignment.TopCenter),
+                .align(Alignment.TopCenter)
+                .onGloballyPositioned { listCoordinates[0] = it }
+                .then(if (!reorderEnabled) Modifier else Modifier.pointerInput(playlistId, playlist.tracks) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        val coordinates = listCoordinates[0]?.takeIf { it.isAttached } ?: return@awaitEachGesture
+                        val key = handles.entries.firstOrNull { (_, handle) ->
+                            handle.isAttached && coordinates.localBoundingBoxOf(handle).contains(down.position)
+                        }?.key ?: return@awaitEachGesture
+                        val original = currentKeys.indexOf(key)
+                        if (original < 0) return@awaitEachGesture
+                        val row = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }
+                            ?: return@awaitEachGesture
+                        val tracks = currentTracks
+                        val initialTop = row.offset.toFloat()
+                        val edgeZone = 64.dp.toPx()
+                        val scrollStep = 8.dp.toPx()
+                        var scrollJob: kotlinx.coroutines.Job? = null
+                        var released = false
+                        try {
+                            while (canReorderNow && currentTracks == tracks) {
+                                val change = awaitPointerEvent(PointerEventPass.Initial).changes
+                                    .firstOrNull { it.id == down.id } ?: break
+                                if (change.isConsumed || !canReorderNow || currentTracks != tracks) break
+                                if (!change.pressed) {
+                                    released = drag != null
+                                    if (released) change.consume()
+                                    break
+                                }
+                                val delta = change.position - down.position
+                                if (drag == null) {
+                                    if (abs(delta.x) > viewConfiguration.touchSlop && abs(delta.x) > abs(delta.y)) break
+                                    if (abs(delta.y) <= viewConfiguration.touchSlop) continue
+                                    drag = PlaylistDrag(tracks, key, row.index - original, row.size, original)
+                                    currentHaptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    // Keep the detector on the list: the handle can be recycled while scrolling.
+                                    scrollJob = dragScope.launch {
+                                        while (drag != null && currentTracks == tracks) {
+                                            withFrameNanos { }
+                                            val held = drag?.takeIf { canReorderNow && it.tracks == currentTracks } ?: break
+                                            val layout = listState.layoutInfo
+                                            val center = dragTop + held.rowHeight / 2f
+                                            val direction = playlistDragScrollDirection(
+                                                center, layout.viewportStartOffset, layout.viewportEndOffset, edgeZone,
+                                            )
+                                            if (direction != 0 && held.target + direction in tracks.indices) {
+                                                listState.scrollBy(direction * scrollStep)
+                                            }
+                                            moveDraggedRow()
+                                        }
+                                    }
+                                }
+                                change.consume()
+                                dragTop = initialTop + delta.y
+                                moveDraggedRow()
+                            }
+                        } finally {
+                            scrollJob?.cancel()
+                            val move = drag?.drop(currentTracks, released && canReorderNow)
+                            drag = null
+                            if (move != null) currentViewModel.moveTrack(playlistId, move.first, move.second)
+                        }
+                    }
+                })
+                .elasticEdges(),
         ) {
             // Hero Header Section
             item(key = "hero_section") {
@@ -784,9 +837,8 @@ fun PlaylistDetailScreen(
                     val isPlayingThisSong = playbackState.isPlaying &&
                         playbackState.current?.title.equals(track.name, ignoreCase = true) &&
                         playbackState.current?.artist.equals(track.artist, ignoreCase = true)
-                    val isDragging = reorderEnabled && index == draggingIndex
-                    val origIdx = displayTrackIndices.getOrElse(index) { index }
-                    val stableKey = "track_${origIdx}_${track.url.ifBlank { "${track.name}_${track.artist}" }}"
+                    val stableKey = displayKeys[index]
+                    val isDragging = stableKey == activeDrag?.key
                     val rowPosition = groupPositionFor(index, displayTracks.size)
 
                     Box(
@@ -855,98 +907,30 @@ fun PlaylistDetailScreen(
                                 null
                             } else {
                                 {
-                                    Icon(
-                                        Icons.Rounded.DragHandle,
-                                        stringResource(R.string.queue_drag_hint),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (isDragging) 1f else 0.6f),
+                                    DisposableEffect(stableKey) {
+                                        onDispose { handles.remove(stableKey) }
+                                    }
+                                    Box(
                                         modifier = Modifier
                                             .padding(start = 4.dp)
-                                            .size(40.dp)
-                                            .clip(RoundedCornerShape(14.dp))
-                                            .background(
-                                                if (isDragging) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
-                                                else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f),
-                                            )
-                                            .padding(8.dp)
-                                            .pointerInput(stableKey) {
-                                                detectDragGestures(
-                                                    onDragStart = {
-                                                        draggingIndex = index
-                                                        dragOffsetY = 0f
-                                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                    },
-                                                    onDragEnd = {
-                                                        cancelEdgeScroll()
-                                                        draggingIndex = -1
-                                                        dragOffsetY = 0f
-                                                    },
-                                                    onDragCancel = {
-                                                        cancelEdgeScroll()
-                                                        draggingIndex = -1
-                                                        dragOffsetY = 0f
-                                                    },
-                                                    onDrag = { change, dragAmount ->
-                                                        change.consume()
-                                                        val source = draggingIndex
-                                                        if (source < 0 || source !in displayTracks.indices) {
-                                                            cancelEdgeScroll()
-                                                            return@detectDragGestures
-                                                        }
-                                                        dragOffsetY += dragAmount.y
-                                                        // layoutInfo can throw while the list is
-                                                        // recomposing under moveTrack(); never let a
-                                                        // scroll-edge read crash the app.
-                                                        val layoutInfo = runCatching { listState.layoutInfo }.getOrNull()
-                                                            ?: return@detectDragGestures
-                                                        val visible = runCatching { layoutInfo.visibleItemsInfo }.getOrNull()
-                                                            ?: return@detectDragGestures
-                                                        if (visible.isEmpty()) return@detectDragGestures
-                                                        val draggedInfo = visible
-                                                            .firstOrNull { it.index == source + 1 }
-                                                            ?: return@detectDragGestures
-                                                        val draggedCenter = draggedInfo.offset + draggedInfo.size / 2 + dragOffsetY.toInt()
-                                                        // +1 offsets the hero header item at position 0.
-                                                        val target = visible.firstOrNull { info ->
-                                                            val trackIndex = info.index - 1
-                                                            info.index != source + 1 &&
-                                                                trackIndex in displayTracks.indices &&
-                                                                draggedCenter in info.offset..(info.offset + info.size)
-                                                        }?.index?.minus(1)
-                                                        if (target != null && target != source && target in displayTracks.indices) {
-                                                            runCatching { viewModel.moveTrack(playlistId, source, target) }
-                                                            val targetInfo = runCatching {
-                                                                listState.layoutInfo.visibleItemsInfo
-                                                                    .firstOrNull { it.index == target + 1 }
-                                                            }.getOrNull()
-                                                            if (targetInfo != null) {
-                                                                dragOffsetY += (draggedInfo.offset - targetInfo.offset).toFloat()
-                                                            }
-                                                            draggingIndex = target
-                                                            runCatching { haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick) }
-                                                        }
-                                                        val viewportStart = runCatching { layoutInfo.viewportStartOffset }.getOrDefault(0)
-                                                        val viewportEnd = runCatching { layoutInfo.viewportEndOffset }.getOrDefault(0)
-                                                        if (viewportEnd <= viewportStart) {
-                                                            cancelEdgeScroll()
-                                                            return@detectDragGestures
-                                                        }
-                                                        val edgeZone = 180
-                                                        val direction = when {
-                                                            draggedCenter < viewportStart + edgeZone -> -1f
-                                                            draggedCenter > viewportEnd - edgeZone -> 1f
-                                                            else -> 0f
-                                                        }
-                                                        if (direction == 0f) {
-                                                            cancelEdgeScroll()
-                                                        } else if (edgeScrollJob?.isActive != true) {
-                                                            edgeScrollJob = dragScope.launch {
-                                                                runCatching { listState.scrollBy(direction * 28f) }
-                                                            }
-                                                        }
-                                                    },
+                                            .size(48.dp)
+                                            .onGloballyPositioned { handles[stableKey] = it },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.DragHandle,
+                                            stringResource(R.string.queue_drag_hint),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (isDragging) 1f else 0.6f),
+                                            modifier = Modifier
+                                                .size(40.dp)
+                                                .clip(SkinCornerShape(14.dp))
+                                                .background(
+                                                    if (isDragging) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+                                                    else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f),
                                                 )
-                                            },
-                                    )
+                                                .padding(8.dp),
+                                        )
+                                    }
                                 }
                             },
                         )
