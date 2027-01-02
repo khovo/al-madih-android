@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_available">Update available</string>
+    <string name="update_now">Update now</string>
+    <string name="update_install">Install</string>
+    <string name="update_installing">Installing…</string>
+    <string name="update_cancel">Cancel  •  %1$d%%</string>
+    <string name="update_later">Later</string>
+    <string name="update_view_github">View on GitHub</string>
+    <string name="update_skip">Skip this version</string>
+    <string name="update_you_have">You have v%1$s</string>
+    <string name="update_no_notes">No release notes were published for this version.</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_check_failed">Could not check for updates</string>
+    <string name="update_latest">You are on the latest version (%1$s)</string>
+    <string name="update_new_version">New version %1$s available</string>
+    <string name="update_allow_install">Allow Al-Madih to install apps, then tap Update again</string>
+    <string name="update_download_failed">Download failed. Check your internet and try again.</string>
+    <string name="update_install_failed">Install failed</string>
+</resources>

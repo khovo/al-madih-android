@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import com.lastwave.app.BuildConfig
+import com.lastwave.app.R
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -67,7 +68,9 @@ enum class ApkVariant {
     VIVO_ORIGIN,
 }
 
-private val UPSTREAM_UPDATES_DISABLED = true
+// Only Al-Madih's own releases. "latest" skips pre-releases, so test builds are never offered.
+private const val LATEST_RELEASE_API = "https://api.github.com/repos/khovo/al-madih-android/releases/latest"
+private const val RELEASES_PAGE = "https://github.com/khovo/al-madih-android/releases"
 
 @Singleton
 class AppUpdateManager @Inject constructor(
@@ -89,6 +92,8 @@ class AppUpdateManager @Inject constructor(
         scope.launch { File(context.cacheDir, "updates").deleteRecursively() }
         checkForUpdate(isSilent = true)
     }
+
+    private fun text(id: Int): String = context.getString(id)
 
     fun isUncompressedBuild(): Boolean {
         val pref = prefs.getString("preferred_variant", null)
@@ -119,19 +124,18 @@ class AppUpdateManager @Inject constructor(
     }
 
     fun checkForUpdate(isSilent: Boolean = false) {
-        if (UPSTREAM_UPDATES_DISABLED) return // Al-Madih: never offer the upstream APK.
         scope.launch {
             _updateInfo.update {
                 it.copy(
                     isChecking = true,
-                    message = if (!isSilent) "Checking for updates..." else it.message,
+                    message = if (!isSilent) text(R.string.update_checking) else it.message,
                 )
             }
             try {
                 val request = Request.Builder()
-                    .url("https://api.github.com/repos/Clash-Projects/LastWave-native/releases/latest")
+                    .url(LATEST_RELEASE_API)
                     .header("Accept", "application/vnd.github.v3+json")
-                    .header("User-Agent", "LastWave-Android")
+                    .header("User-Agent", "Al-Madih-Android")
                     .build()
 
                 val response = withContext(Dispatchers.IO) {
@@ -143,7 +147,7 @@ class AppUpdateManager @Inject constructor(
                     _updateInfo.update {
                         it.copy(
                             isChecking = false,
-                            message = if (!isSilent) "Could not check updates (HTTP $code)" else null,
+                            message = if (!isSilent) "${text(R.string.update_check_failed)} (HTTP $code)" else null,
                         )
                     }
                     return@launch
@@ -152,7 +156,7 @@ class AppUpdateManager @Inject constructor(
                 val body = response.body?.string().orEmpty()
                 val json = JSONObject(body)
                 val tagName = json.optString("tag_name", "")
-                val releaseUrl = json.optString("html_url", "https://github.com/Clash-Projects/LastWave-native/releases")
+                val releaseUrl = json.optString("html_url", RELEASES_PAGE)
                 val releaseNotes = json.optString("body", "")
                 val releaseTitle = json.optString("name", "")
                 val publishedAt = json.optString("published_at", "")
@@ -216,7 +220,8 @@ class AppUpdateManager @Inject constructor(
                         downloadDigest = bestAsset?.digest,
                         isDismissed = isDismissed,
                         message = if (!isSilent) {
-                            if (hasNewer) "New version $cleanTag available!" else "You're on the latest version ($currentVersion)"
+                            if (hasNewer) context.getString(R.string.update_new_version, cleanTag)
+                            else context.getString(R.string.update_latest, currentVersion)
                         } else null,
                     )
                 }
@@ -224,7 +229,7 @@ class AppUpdateManager @Inject constructor(
                 _updateInfo.update {
                     it.copy(
                         isChecking = false,
-                        message = if (!isSilent) "Check failed: ${e.message ?: "Network error"}" else null,
+                        message = if (!isSilent) text(R.string.update_check_failed) else null,
                     )
                 }
             }
@@ -246,9 +251,7 @@ class AppUpdateManager @Inject constructor(
 
     /** The release page, for the dialog's GitHub button. */
     fun openReleasePage(context: Context) {
-        val targetUrl = _updateInfo.value.releaseUrl.ifBlank {
-            "https://github.com/Clash-Projects/LastWave-native/releases"
-        }
+        val targetUrl = _updateInfo.value.releaseUrl.ifBlank { RELEASES_PAGE }
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(targetUrl)).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
@@ -274,7 +277,7 @@ class AppUpdateManager @Inject constructor(
         if (fileName == null || url.isNullOrBlank() || digest == null) return openDownload(context)
         // Before Android 8 unknown sources is a global setting the installer prompt checks itself.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
-            _updateInfo.update { it.copy(installError = "Allow Al-Madih to install apps, then tap Update again") }
+            _updateInfo.update { it.copy(installError = text(R.string.update_allow_install)) }
             runCatching {
                 context.startActivity(
                     Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
@@ -296,7 +299,7 @@ class AppUpdateManager @Inject constructor(
                     it.copy(
                         downloadProgress = null,
                         installError = if (canceled) null
-                        else "Download failed: ${result.exceptionOrNull()?.message ?: "network error"}",
+                        else text(R.string.update_download_failed),
                     )
                 }
             } else {
@@ -316,7 +319,7 @@ class AppUpdateManager @Inject constructor(
         dir.listFiles()?.forEach(File::delete)
         val partial = File(dir, "$fileName.part")
         val output = File(dir, fileName)
-        val request = Request.Builder().url(url).header("User-Agent", "LastWave-Android").build()
+        val request = Request.Builder().url(url).header("User-Agent", "Al-Madih-Android").build()
         val call = okHttpClient.newCall(request).also { activeDownload = it }
         call.execute().use { response ->
             check(response.isSuccessful) { "HTTP ${response.code}" }
@@ -393,7 +396,7 @@ class AppUpdateManager @Inject constructor(
                 }
             }.onFailure { e ->
                 if (sessionId >= 0) runCatching { installer.abandonSession(sessionId) }
-                _updateInfo.update { it.copy(isInstalling = false, installError = "Install failed: ${e.message}") }
+                _updateInfo.update { it.copy(isInstalling = false, installError = "${text(R.string.update_install_failed)}: ${e.message}") }
             }
         }
     }
@@ -403,7 +406,7 @@ class AppUpdateManager @Inject constructor(
         _updateInfo.update {
             when (status) {
                 PackageInstaller.STATUS_SUCCESS, PackageInstaller.STATUS_FAILURE_ABORTED -> it.copy(isInstalling = false)
-                else -> it.copy(isInstalling = false, installError = "Install failed" + (message?.let { m -> ": $m" } ?: ""))
+                else -> it.copy(isInstalling = false, installError = text(R.string.update_install_failed) + (message?.let { m -> ": $m" } ?: ""))
             }
         }
     }

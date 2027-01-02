@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_available">አዲስ ስሪት አለ</string>
+    <string name="update_now">አሁን አዘምን</string>
+    <string name="update_install">ጫን</string>
+    <string name="update_installing">እየተጫነ ነው…</string>
+    <string name="update_cancel">ተው  •  %1$d%%</string>
+    <string name="update_later">በኋላ</string>
+    <string name="update_view_github">GitHub ላይ ይመልከቱ</string>
+    <string name="update_skip">ይህን ስሪት ዝለል</string>
+    <string name="update_you_have">ያለዎት v%1$s</string>
+    <string name="update_no_notes">ስለዚህ ስሪት የተጻፈ ማብራሪያ የለም።</string>
+    <string name="update_checking">አዲስ ስሪት እየተፈለገ ነው…</string>
+    <string name="update_check_failed">አዲስ ስሪት መፈለግ አልተቻለም</string>
+    <string name="update_latest">የቅርብ ጊዜው ስሪት አለዎት (%1$s)</string>
+    <string name="update_new_version">አዲስ ስሪት %1$s አለ</string>
+    <string name="update_allow_install">Al-Madih app መጫን እንዲችል ይፍቀዱ፣ ከዚያ «አዘምን» የሚለውን እንደገና ይንኩ</string>
+    <string name="update_download_failed">ማውረድ አልተሳካም። internet ዎን አይተው እንደገና ይሞክሩ።</string>
+    <string name="update_install_failed">መጫን አልተሳካም</string>
+</resources>

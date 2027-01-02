@@ -203,6 +203,11 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
                 com.lastwave.app.diagnostics.AppLog.e("Al-MadihStartup", "Widget theme observer disabled", error)
             }
         }
+        // Anonymous install count; never blocks or crashes the start.
+        applicationScope.launch(Dispatchers.IO) {
+            delay(OPTIONAL_STARTUP_DELAY_MS)
+            runCatching { com.lastwave.app.almadih.InstallCount.report(this@LastWaveApplication, okHttpClient.get()) }
+        }
         StartupTrail.mark("app.onCreate.end")
     }
 

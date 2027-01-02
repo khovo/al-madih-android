@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -50,6 +51,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lastwave.app.R
 import com.lastwave.app.data.update.AppUpdateManager
 import com.lastwave.app.data.update.UpdateInfo
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -141,7 +143,7 @@ private fun AppUpdateDialog(
                         }
                         if (blocks.isEmpty()) {
                             Text(
-                                "No release notes were published for this version.",
+                                stringResource(R.string.update_no_notes),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -182,7 +184,7 @@ private fun UpdateHeader(info: UpdateInfo, compact: Boolean, modifier: Modifier 
             Spacer(Modifier.height(16.dp))
         }
         Text(
-            "Update available",
+            stringResource(R.string.update_available),
             style = MaterialTheme.typography.headlineSmall,
             textAlign = TextAlign.Center,
         )
@@ -195,7 +197,7 @@ private fun UpdateHeader(info: UpdateInfo, compact: Boolean, modifier: Modifier 
             modifier = Modifier.padding(top = 4.dp),
         )
         val details = listOfNotNull(
-            info.currentVersion.takeIf { it.isNotBlank() }?.let { "You have v$it" },
+            info.currentVersion.takeIf { it.isNotBlank() }?.let { stringResource(R.string.update_you_have, it) },
             formatReleaseDate(info.publishedAt),
         ).joinToString("  •  ")
         if (details.isNotEmpty()) {
@@ -276,20 +278,20 @@ private fun UpdateActions(
         ) {
             Text(
                 when {
-                    downloading -> "Cancel  •  ${info.downloadProgress}%"
-                    info.isInstalling -> "Installing…"
-                    info.readyToInstall -> "Install"
-                    else -> "Update now"
+                    downloading -> stringResource(R.string.update_cancel, info.downloadProgress ?: 0)
+                    info.isInstalling -> stringResource(R.string.update_installing)
+                    info.readyToInstall -> stringResource(R.string.update_install)
+                    else -> stringResource(R.string.update_now)
                 },
                 maxLines = 1,
             )
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(onClick = onLater, modifier = Modifier.weight(1f)) {
-                Text("Later", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.update_later), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             TextButton(onClick = onOpenGitHub, modifier = Modifier.weight(1f)) {
-                Text("View on GitHub", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.update_view_github), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         Row(
@@ -302,7 +304,7 @@ private fun UpdateActions(
         ) {
             Checkbox(checked = skipThisVersion, onCheckedChange = null)
             Text(
-                "Skip this version",
+                stringResource(R.string.update_skip),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 8.dp),

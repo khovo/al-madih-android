@@ -36,8 +36,10 @@ GPL licence; anyone distributing a modified copy must use a different name and l
 ## Changes from LastWave
 
 - Own application id, name and icon.
-- No crash reporting, update check, lyrics upload or lookup on the upstream project's server,
+- No crash reporting, lyrics upload or lookup on the upstream project's server,
   and no donate or support prompt.
+- In-app updates come only from this repository's releases. Once a day the app sends a random
+  install number and its version, to count how many phones use it.
 - The app shows only approved menzuma and neshida, with no publisher names as categories.
   Radio, mixes, autoplay of similar tracks, links to other services, Android Auto browsing and
   assistant search are off.
