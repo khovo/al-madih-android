@@ -70,6 +70,8 @@ if PACKAGE not in screen():
     time.sleep(3)
 shot("0-first-start")
 alive("first start")
+time.sleep(8)
+shot("0b-welcome")
 tap("Continue as guest", wait=8)
 # A new install starts in English; the rest of the walk is in Amharic.
 adb("shell", "cmd", "locale", "set-app-locales", PACKAGE, "--locales", "am")
