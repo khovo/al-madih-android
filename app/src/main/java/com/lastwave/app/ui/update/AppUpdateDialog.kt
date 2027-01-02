@@ -184,7 +184,7 @@ private fun UpdateHeader(info: UpdateInfo, compact: Boolean, modifier: Modifier 
             Spacer(Modifier.height(16.dp))
         }
         Text(
-            stringResource(R.string.update_available),
+            stringResource(R.string.update_dialog_title),
             style = MaterialTheme.typography.headlineSmall,
             textAlign = TextAlign.Center,
         )
