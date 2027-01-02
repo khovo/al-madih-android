@@ -105,6 +105,12 @@ import com.lastwave.app.ui.settings.DownloadsScreen
 import com.lastwave.app.ui.settings.SettingsScreen
 import com.lastwave.app.ui.settings.StorageScreen
 import com.lastwave.app.ui.shell.FloatingNavBar
+import com.lastwave.app.ui.shell.LiquidBottomTabsBar
+import com.lastwave.app.ui.theme.LayerBackdrop
+import com.lastwave.app.ui.theme.LocalLiquidTabsNavBar
+import com.lastwave.app.ui.theme.isDeviceGlassCapable
+import com.lastwave.app.ui.theme.layerBackdropCompat
+import com.lastwave.app.ui.theme.rememberLayerBackdrop
 import com.lastwave.app.ui.shell.FloatingNavDefaults
 import com.lastwave.app.ui.shell.MainTab
 import com.lastwave.app.ui.stats.ListeningStatsScreen
@@ -125,7 +131,6 @@ fun MenzumaHome(viewModel: MenzumaViewModel = hiltViewModel(), books: BooksViewM
     var account by rememberSaveable { mutableStateOf(false) }
     var page by rememberSaveable { mutableStateOf<String?>(null) }
     var menu by remember { mutableStateOf<MenzumaTrack?>(null) }
-    val update by viewModel.update.collectAsStateWithLifecycle()
     val opened by books.opened.collectAsStateWithLifecycle()
     val reading = opened as? BookResult.Read
 
@@ -144,7 +149,23 @@ fun MenzumaHome(viewModel: MenzumaViewModel = hiltViewModel(), books: BooksViewM
         }
     }
 
-    Dock(tab = tab, hidden = reading != null || searching || page != null, onSelect = { tab = it })
+    var welcomed by remember { mutableStateOf(WelcomeSeen.get(context)) }
+
+    // The liquid tabs refract what is drawn behind them.
+    val background = MaterialTheme.colorScheme.background
+    val backdrop = rememberLayerBackdrop {
+        drawRect(background)
+        drawContent()
+    }
+    val glass = isDeviceGlassCapable()
+
+    Dock(tab = tab, hidden = !welcomed || reading != null || searching || page != null, backdrop = backdrop, onSelect = { tab = it })
+
+    if (!welcomed) {
+        val enter = { WelcomeSeen.set(context); welcomed = true }
+        Welcome(APP_NAME, onBot = { enter(); openLink(context, "https://t.me/AlmadihBot") }, onGuest = enter)
+        return
+    }
 
     if (reading != null) {
         BookReader(
@@ -179,7 +200,10 @@ fun MenzumaHome(viewModel: MenzumaViewModel = hiltViewModel(), books: BooksViewM
     }
 
     CompositionLocalProvider(LocalSongMenu provides { menu = it }) {
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    Surface(
+        Modifier.fillMaxSize().then(if (glass && backdrop != null) Modifier.layerBackdropCompat(backdrop) else Modifier),
+        color = MaterialTheme.colorScheme.background,
+    ) {
         val refresh = { viewModel.refresh(); books.refresh() }
         when {
             searching -> Column {
@@ -249,36 +273,38 @@ fun MenzumaHome(viewModel: MenzumaViewModel = hiltViewModel(), books: BooksViewM
         )
     }
     if (account) AccountDialog(viewModel, onClose = { account = false })
-
-    update?.let { link ->
-        AlertDialog(
-            onDismissRequest = viewModel::dismissUpdate,
-            title = { Text(tr("አዲስ ስሪት አለ", "A new version is available")) },
-            text = { Text(tr("አዲሱን አል-ማዲህ ያውርዱ።", "Download the new Al-Madih.")) },
-            confirmButton = { TextButton(onClick = { openLink(context, link); viewModel.dismissUpdate() }) { Text(tr("አውርድ", "Download")) } },
-            dismissButton = { TextButton(onClick = viewModel::dismissUpdate) { Text(tr("በኋላ", "Later")) } },
-        )
-    }
 }
 
 /** Publishes LastWave's floating dock into the slot the player draws above its content. */
 @Composable
-private fun Dock(tab: MainTab, hidden: Boolean, onSelect: (MainTab) -> Unit) {
+private fun Dock(tab: MainTab, hidden: Boolean, backdrop: LayerBackdrop?, onSelect: (MainTab) -> Unit) {
     val slot = LocalBottomNavSlot.current
     val tabs = MainTab.entries
-    DisposableEffect(slot, tab, hidden) {
+    val liquid = LocalLiquidTabsNavBar.current
+    DisposableEffect(slot, tab, hidden, backdrop, liquid) {
         slot.value = if (hidden) {
             { _ -> }
         } else {
             { _ ->
                 Box(Modifier.fillMaxSize()) {
-                    FloatingNavBar(
-                        backdrop = null,
-                        tabs = tabs,
-                        selectedIndex = tabs.indexOf(tab),
-                        onSelect = { onSelect(tabs[it]) },
-                        modifier = Modifier.align(Alignment.BottomCenter),
-                    )
+                    if (liquid && backdrop != null) {
+                        LiquidBottomTabsBar(
+                            backdrop = backdrop,
+                            tabs = tabs,
+                            selectedIndex = tabs.indexOf(tab),
+                            onSelect = { onSelect(tabs[it]) },
+                            onScrubSelect = { onSelect(tabs[it]) },
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                        )
+                    } else {
+                        FloatingNavBar(
+                            backdrop = null,
+                            tabs = tabs,
+                            selectedIndex = tabs.indexOf(tab),
+                            onSelect = { onSelect(tabs[it]) },
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                        )
+                    }
                 }
             }
         }

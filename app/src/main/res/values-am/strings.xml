@@ -388,4 +388,8 @@
     <string name="toast_no_picker">"ፋይል መምረጫ የለም"</string>
     <string name="toast_usb_old">"USB ለመጠቀም Android 10 ወይም ከዚያ በላይ ያስፈልጋል"</string>
     <string name="ui_follows_player_1_s">"ማጫወቻውን ይከተላል • %1$s"</string>
+    <string name="menu_timer_end_of_track">"ይህ ሲያልቅ"</string>
+    <string name="menu_timer_end_of_track_short">"መጨረሻ"</string>
+    <string name="settings_liquid_tabs_nav_bar">"የመስታወት ታች ምናሌ"</string>
+    <string name="settings_liquid_tabs_nav_bar_sub">"ተንሳፋፊ፣ መስታወት መሰል የታች ምናሌ"</string>
 </resources>

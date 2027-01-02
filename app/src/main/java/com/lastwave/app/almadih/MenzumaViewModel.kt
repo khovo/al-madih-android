@@ -59,9 +59,6 @@ class MenzumaViewModel @Inject constructor(
     val signingIn = _signingIn.asStateFlow()
     private var signInJob: Job? = null
 
-    private val _update = MutableStateFlow<String?>(null)
-    /** Download page of a newer Al-Madih, when the server announces one. */
-    val update = _update.asStateFlow()
 
     init {
         viewModelScope.launch {
@@ -69,7 +66,6 @@ class MenzumaViewModel @Inject constructor(
             account.syncFavorites()
             playlists.changes.collect { account.syncFavorites() }
         }
-        viewModelScope.launch { _update.value = newerVersion() }
     }
 
     fun refresh() {
@@ -101,20 +97,6 @@ class MenzumaViewModel @Inject constructor(
 
     fun deletePlaylist(id: Long) {
         viewModelScope.launch { runCatching { playlists.delete(id) } }
-    }
-
-    fun dismissUpdate() {
-        _update.value = null
-    }
-
-    private suspend fun newerVersion(): String? = withContext(Dispatchers.IO) {
-        runCatching {
-            http.newCall(Request.Builder().url("$FUNCTIONS_URL/app-user/version").build()).execute().use {
-                val latest = Json.parseToJsonElement(it.body.string()).jsonObject.getValue("latest").jsonObject
-                val url = latest.getValue("url").jsonPrimitive.content
-                url.takeIf { latest.getValue("code").jsonPrimitive.int > BuildConfig.VERSION_CODE && url.startsWith("https://") }
-            }
-        }.getOrNull()
     }
 
     /** Plays [tracks] from [index]; nothing outside this list is ever added to the queue. */
